@@ -60,6 +60,10 @@ export default function AdminLayout({
             📝 Jelentkezések
           </Link>
 
+          <Link href="/admin/ajandekutalvanyok" className="block rounded-xl px-4 py-3 hover:bg-slate-800">
+            🎁 Ajándékutalványok
+          </Link>
+
           <Link href="/admin/szerzodesek" className="block rounded-xl px-4 py-3 hover:bg-slate-800">
             📄 Szerződéskészítő
           </Link>

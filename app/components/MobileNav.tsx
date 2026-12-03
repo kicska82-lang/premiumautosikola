@@ -6,6 +6,7 @@ import Link from "next/link";
 const links = [
   ["Főoldal", "/#fooldal"],
   ["Képzések", "/#kepzesek"],
+  ["Ajándékutalvány", "/ajandekutalvany"],
   ["KRÉTA eJogsi", "/kreta-ejogsi"],
   ["Oktatók", "/#oktatok"],
   ["Autók", "/#autok"],
