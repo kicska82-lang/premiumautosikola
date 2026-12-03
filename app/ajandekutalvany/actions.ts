@@ -28,7 +28,6 @@ export async function submitGiftVoucherOrder(
     billing_city: clean(raw.billing_city),
     billing_address: clean(raw.billing_address),
     billing_tax_number: clean(raw.billing_tax_number),
-    recipient_name: clean(raw.recipient_name),
     gift_message: clean(raw.gift_message),
   };
   const valid = Number.isInteger(data.amount_huf) && data.amount_huf >= 1000 && data.amount_huf <= 2_000_000
@@ -38,7 +37,7 @@ export async function submitGiftVoucherOrder(
     && data.billing_postal_code.length >= 4 && data.billing_postal_code.length <= 12
     && data.billing_city.length >= 2 && data.billing_city.length <= 100
     && data.billing_address.length >= 4 && data.billing_address.length <= 200
-    && data.billing_tax_number.length <= 30 && data.recipient_name.length <= 150 && data.gift_message.length <= 240
+    && data.billing_tax_number.length <= 30 && data.gift_message.length <= 240
     && raw.privacy_consent === "on" && raw.purchase_terms === "on" && clean(raw.honeypot) === "";
   if (!valid) {
     return { error: "Ellenőrizd a megadott adatokat és a kötelező hozzájárulásokat." };
@@ -74,7 +73,7 @@ export async function submitGiftVoucherOrder(
       billing_city: data.billing_city,
       billing_address: data.billing_address,
       billing_tax_number: data.billing_tax_number || null,
-      recipient_name: data.recipient_name || null,
+      recipient_name: data.billing_name,
       gift_message: data.gift_message || null,
       payment_status: "pending",
       voucher_status: "inactive",

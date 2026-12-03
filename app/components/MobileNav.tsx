@@ -18,7 +18,7 @@ export default function MobileNav() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="relative lg:hidden">
+    <div className="relative xl:hidden">
       <button
         type="button"
         aria-label={open ? "Menü bezárása" : "Menü megnyitása"}
@@ -35,7 +35,7 @@ export default function MobileNav() {
       </button>
       {open && (
         <>
-          <button aria-label="Menü bezárása" className="fixed inset-20 z-40 cursor-default bg-black/35 lg:hidden" onClick={() => setOpen(false)} />
+          <button aria-label="Menü bezárása" className="fixed inset-20 z-40 cursor-default bg-black/35 xl:hidden" onClick={() => setOpen(false)} />
           <nav id="mobile-site-menu" aria-label="Mobil navigáció" className="absolute right-0 top-[calc(100%+0.75rem)] z-50 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-[#111d36] p-2 text-white shadow-2xl shadow-black/40">
             {links.map(([label, href]) => (
               <Link key={label} href={href} onClick={() => setOpen(false)} className="block rounded-xl px-4 py-3 text-sm font-semibold transition hover:bg-white/8 hover:text-amber-300">
