@@ -23,10 +23,24 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 }
 
+function isMicrosoftMailConfigured() {
+  return Boolean(
+    process.env.M365_TENANT_ID &&
+    process.env.M365_CLIENT_ID &&
+    process.env.M365_CLIENT_SECRET &&
+    process.env.VOUCHER_FROM_EMAIL,
+  );
+}
+
 async function sendVoucherEmail(order: VoucherOrder) {
-  const apiKey = process.env.RESEND_API_KEY;
+  const tenantId = process.env.M365_TENANT_ID;
+  const clientId = process.env.M365_CLIENT_ID;
+  const clientSecret = process.env.M365_CLIENT_SECRET;
   const from = process.env.VOUCHER_FROM_EMAIL;
-  if (!apiKey || !from) return { sent: false, message: "Az utalvány aktiválva. Az automatikus e-mailhez még nincs beállítva a küldőcím/API-kulcs." };
+  const configured = isMicrosoftMailConfigured();
+  if (!configured || !tenantId || !clientId || !clientSecret || !from) {
+    return { sent: false, configured: false, message: "Az utalvány aktív. Az automatikus e-mailhez még nincs beállítva a Microsoft 365 küldés." };
+  }
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.premiumautosiskola.hu";
   const voucherUrl = new URL(`/ajandekutalvany/kartya/${encodeURIComponent(order.voucher_code)}`, baseUrl).toString();
@@ -39,15 +53,40 @@ async function sendVoucherEmail(order: VoucherOrder) {
   const logoUrl = new URL("/images/logoo.png", baseUrl).toString();
   const cityImageUrl = new URL("/images/nyiregyhaza-premium-hero.webp", baseUrl).toString();
   const html = `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#17233a"><div style="overflow:hidden;background:#111c34;border-radius:20px;color:white"><img src="${logoUrl}" width="170" alt="Prémium Autósiskola" style="display:block;max-width:calc(100% - 48px);height:auto;margin:28px 24px 20px"><a href="${voucherUrl}" style="display:block;color:white;text-decoration:none"><img src="${cityImageUrl}" width="640" alt="Esti Nyíregyháza, az ajándékkártya háttere" style="display:block;width:100%;height:auto;border:0"><div style="padding:24px 28px 30px;background:#111c34;color:white"><p style="color:#f3c64f;letter-spacing:3px;font-size:12px;font-weight:bold;margin:0 0 10px">PRÉMIUM AUTÓSISKOLA · NYÍREGYHÁZA</p><h1 style="font-size:28px;line-height:1.2;margin:0 0 16px">Egy új útra szóló ajándék${recipient}</h1><p style="font-size:26px;color:#f3c64f;font-weight:bold;margin:0 0 14px">${amount} Ft</p><p style="font-size:14px;color:#d5dbea;line-height:1.7;margin:0">Kizárólag <strong style="color:white">${escapeHtml(recipientName)}</strong> használhatja fel; nem átruházható.<br>Elméleti és gyakorlati képzés díjára, egy összegben váltható be.<br>A számla kiállítása: <strong style="color:white">${invoiceIssuedAt}</strong> · Lejárat: <strong style="color:white">${validUntil}</strong></p><p style="margin:20px 0 0;padding:13px;border:1px solid #46536b;border-radius:10px;color:#d5dbea">Egyedi utalványkód<br><strong style="font-family:monospace;font-size:17px;color:#f3c64f;letter-spacing:1px">${escapeHtml(order.voucher_code)}</strong></p></div></a></div>${message}<p style="line-height:1.6">A személyre szabott kártyán a piros masni és a nyomtatáshoz szükséges részletek is láthatók.</p><p><a href="${voucherUrl}" style="display:inline-block;background:#eab534;color:#111c34;padding:14px 22px;border-radius:10px;font-weight:bold;text-decoration:none">Ajándékkártya megnyitása és nyomtatása</a></p><p style="font-size:12px;color:#667085">Rendelési azonosító: ${escapeHtml(order.order_number)}</p></div>`;
-  const text = `A befizetés és a számla kiállítása rögzítve, az ajándékutalvány aktiválódott.\n\nÉrték: ${amount} Ft\nKizárólag ${recipientName} használhatja fel; az utalvány nem átruházható.\nEgyedi utalványkód: ${order.voucher_code}\nSzámla kiállításának napja: ${invoiceIssuedAt}\nÉrvényesség vége: ${validUntil}\nElméleti és gyakorlati képzés díjára, egy összegben váltható be.\n\nNyomtatható kártya: ${voucherUrl}\nRendelési azonosító: ${order.order_number}`;
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [order.purchaser_email], reply_to: "info@premiumautosiskola.hu", subject: "Elkészült a Prémium Autósiskola ajándékutalványod", html, text }),
-  });
-  if (!response.ok) return { sent: false, message: "Az utalvány aktív, de az e-mail küldése nem sikerült. Ellenőrizd a levelezési beállításokat, majd próbáld újra." };
-  return { sent: true, message: "A befizetést rögzítettem, az ajándékutalvány e-mailben elküldve." };
+  try {
+    const tokenResponse = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(tenantId)}/oauth2/v2.0/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: "client_credentials",
+        scope: "https://graph.microsoft.com/.default",
+      }),
+    });
+    if (!tokenResponse.ok) return { sent: false, configured: true, message: "Az utalvány aktív, de a Microsoft 365 hitelesítése sikertelen. Ellenőrizd az alkalmazásbeállításokat." };
+    const token = await tokenResponse.json() as { access_token?: string };
+    if (!token.access_token) return { sent: false, configured: true, message: "Az utalvány aktív, de a Microsoft 365 nem adott küldési tokent. Ellenőrizd a jogosultságokat." };
+
+    const response = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(from)}/sendMail`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          subject: "Elkészült a Prémium Autósiskola ajándékutalványod",
+          body: { contentType: "HTML", content: html },
+          toRecipients: [{ emailAddress: { address: order.purchaser_email } }],
+          replyTo: [{ emailAddress: { address: "info@premiumautosiskola.hu" } }],
+        },
+        saveToSentItems: true,
+      }),
+    });
+    if (!response.ok) return { sent: false, configured: true, message: "Az utalvány aktív, de a Microsoft 365 e-mailküldése nem sikerült. Ellenőrizd a Mail.Send jogosultságot és a küldőpostafiókot." };
+    return { sent: true, configured: true, message: "A befizetést rögzítettem, az ajándékutalvány e-mailben elküldve." };
+  } catch {
+    return { sent: false, configured: true, message: "Az utalvány aktív, de a Microsoft 365 e-mailküldése nem érhető el. Ellenőrizd a beállításokat, majd próbáld újra." };
+  }
 }
 
 export async function markVoucherPaymentReceived(id: string) {
@@ -88,7 +127,7 @@ export async function issueVoucherInvoiceAndActivate(id: string, invoiceIssuedAt
   if (error) return { ok: false, message: "A számla dátumát nem sikerült menteni. Ellenőrizd, hogy az új adatbázis-mező telepítve van-e." };
   const delivery = await sendVoucherEmail({ ...row, invoice_issued_at: invoiceIssuedAt, valid_until: validUntil } as VoucherOrder);
   await supabase.from("gift_voucher_orders").update({
-    email_status: delivery.sent ? "sent" : process.env.RESEND_API_KEY && process.env.VOUCHER_FROM_EMAIL ? "failed" : "not_sent",
+    email_status: delivery.sent ? "sent" : delivery.configured ? "failed" : "not_sent",
     voucher_emailed_at: delivery.sent ? new Date().toISOString() : null,
   }).eq("id", orderId);
   revalidatePath("/admin/ajandekutalvanyok");
@@ -109,7 +148,7 @@ export async function resendVoucherEmail(id: string) {
   const delivery = await sendVoucherEmail({ ...row, invoice_issued_at: row.invoice_issued_at, valid_until: validUntil } as VoucherOrder);
   await supabase.from("gift_voucher_orders").update({
     valid_until: validUntil,
-    email_status: delivery.sent ? "sent" : process.env.RESEND_API_KEY && process.env.VOUCHER_FROM_EMAIL ? "failed" : "not_sent",
+    email_status: delivery.sent ? "sent" : delivery.configured ? "failed" : "not_sent",
     voucher_emailed_at: delivery.sent ? new Date().toISOString() : null,
   }).eq("id", orderId);
   revalidatePath("/admin/ajandekutalvanyok");
