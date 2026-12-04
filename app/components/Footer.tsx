@@ -5,6 +5,7 @@ import type { SiteSettings } from "@/types/content";
 const documents = [
   { href: "/ajandekutalvany", label: "Ajándékutalvány" },
   { href: "/ajandekutalvany/feltetelek", label: "Ajándékutalvány vásárlási feltételek" },
+  { href: "/ajandekutalvany/elallas", label: "Elállás a szerződéstől" },
   { href: "/kreta-ejogsi", label: "KRÉTA eJogsi – gyakorlati képzés" },
   { href: "/forgalmi-helyzetek", label: "Forgalmi helyzetek – bemutató" },
   { href: "/dokumentumok/kresz-gyorssegedlet", label: "KRESZ gyorssegédlet" },
@@ -38,6 +39,6 @@ export default function Footer({ settings }: { settings: SiteSettings | null }) 
         <a href="https://www.google.com/maps/search/?api=1&query=4400+Ny%C3%ADregyh%C3%A1za+Sz%C3%A9chenyi+utca+17" target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-xl border border-amber-400/60 px-4 py-3 text-sm font-bold text-amber-300 transition hover:bg-amber-400 hover:text-black"><MapPin className="h-4 w-4" />Térkép az irodához</a>
       </section>
     </div>
-    <div className="border-t border-white/10 px-6 py-5 text-center text-xs text-slate-500">© {new Date().getFullYear()} {schoolName}. Minden jog fenntartva. <Link href="/adatkezeles" className="ml-3 hover:text-amber-300">Adatkezelési tájékoztató</Link><Link href="/altalanos-szerzodesi-feltetelek" className="ml-3 hover:text-amber-300">ÁSZF</Link></div>
+    <div className="border-t border-white/10 px-6 py-5 text-center text-xs text-slate-500">© {new Date().getFullYear()} {schoolName}. Minden jog fenntartva. <Link href="/adatkezeles" className="ml-3 hover:text-amber-300">Adatkezelési tájékoztató</Link><Link href="/altalanos-szerzodesi-feltetelek" className="ml-3 hover:text-amber-300">ÁSZF</Link><Link href="/ajandekutalvany/elallas" className="ml-3 font-bold text-amber-300 underline underline-offset-2">Elállás a szerződéstől</Link></div>
   </footer>;
 }

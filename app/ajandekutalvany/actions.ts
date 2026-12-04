@@ -12,7 +12,15 @@ export type GiftVoucherFormState = {
   success?: boolean;
 };
 
+export type VoucherWithdrawalState = {
+  error?: string;
+  success?: boolean;
+  reference?: string;
+  receivedAt?: string;
+};
+
 const recentSubmissions = new Map<string, { count: number; expiresAt: number }>();
+const recentWithdrawals = new Map<string, { count: number; expiresAt: number }>();
 
 const clean = (value: FormDataEntryValue | undefined) => typeof value === "string" ? value.trim() : "";
 
@@ -48,6 +56,7 @@ async function sendOrderConfirmationEmail(input: {
     const amount = new Intl.NumberFormat("hu-HU").format(input.amountHuf);
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.premiumautosiskola.hu";
     const termsUrl = new URL("/ajandekutalvany/feltetelek", baseUrl).toString();
+    const withdrawalUrl = new URL("/ajandekutalvany/elallas", baseUrl).toString();
     const response = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(from)}/sendMail`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token.access_token}`, "Content-Type": "application/json" },
@@ -56,7 +65,7 @@ async function sendOrderConfirmationEmail(input: {
           subject: `Ajándékutalvány-rendelés visszaigazolása – ${input.orderNumber}`,
           body: {
             contentType: "Text",
-            content: `Kedves ${input.purchaserName}!\n\nRögzítettük az ajándékutalvány-rendelésedet.\n\nRendelési azonosító: ${input.orderNumber}\nUtalvány értéke: ${amount} Ft\nKedvezményezett: Prémium Autósiskola\nBankszámlaszám: 10410400-00000190-33608936\nKözlemény: ${input.orderNumber}\n\nA befizetés ellenőrzése és a számla kiállítása után aktiváljuk, majd erre az e-mail-címre küldjük a nyomtatható ajándékkártyát. Az utalvány a számla kiállításától számított 1 évig, a megnevezett személy részére használható fel; készpénzre nem váltható.\n\nVásárlási feltételek: ${termsUrl}\n\nKérdés esetén: info@premiumautosiskola.hu, +36 20 313 7137\n\nPrémium Autósiskola`,
+            content: `Kedves ${input.purchaserName}!\n\nRögzítettük az ajándékutalvány-rendelésedet.\n\nRendelési azonosító: ${input.orderNumber}\nUtalvány értéke: ${amount} Ft\nKedvezményezett: Prémium Autósiskola\nBankszámlaszám: 10410400-00000190-33608936\nKözlemény: ${input.orderNumber}\n\nFontos: ez a megrendelés kizárólag az ajándékutalvány megvásárlására vonatkozik. A megajándékozott ettől még nem iratkozik be járművezetői képzésre, és képzési szerződés sem jön létre; a képzésre külön kell jelentkeznie, és annak feltételeiről külön képzési szerződés készül.\n\nA befizetés ellenőrzése és a számla kiállítása után aktiváljuk, majd erre az e-mail-címre küldjük a nyomtatható ajándékkártyát. Az utalvány a számla kiállításától számított 1 évig, a megnevezett személy részére használható fel; nem átruházható és készpénzre nem váltható. A kötelező jogszabályi fogyasztói jogok fennmaradnak.\n\nVásárlási feltételek: ${termsUrl}\nElállás a szerződéstől: ${withdrawalUrl}\n\nKérdés esetén: info@premiumautosiskola.hu, +36 20 313 7137\n\nPrémium Autósiskola`,
           },
           toRecipients: [{ emailAddress: { address: input.purchaserEmail } }],
           replyTo: [{ emailAddress: { address: "info@premiumautosiskola.hu" } }],
@@ -135,6 +144,7 @@ export async function submitGiftVoucherOrder(
       voucher_status: "inactive",
       email_status: "not_sent",
       remaining_huf: data.amount_huf,
+      terms_version: "gift-voucher-terms-2026-12-04",
     });
     if (error) {
       if (error.code === "23505") return { error: "A rendelés azonosítója ütközött. Kérjük, küldd el újra az űrlapot." };
@@ -156,4 +166,97 @@ export async function submitGiftVoucherOrder(
     emailSent,
     emailWarning: emailSent ? undefined : "A rendelést rögzítettük, de az e-mailes visszaigazolást nem sikerült elküldeni. Mentsd el a rendelési azonosítót és az alábbi utalási adatokat; segítségért írj az info@premiumautosiskola.hu címre.",
   };
+}
+
+async function sendVoucherWithdrawalReceipt(input: {
+  reference: string;
+  orderNumber: string;
+  consumerName: string;
+  consumerEmail: string;
+  postalAddress: string;
+  receivedAt: string;
+  declaration: string;
+}) {
+  const tenantId = process.env.M365_TENANT_ID;
+  const clientId = process.env.M365_CLIENT_ID;
+  const clientSecret = process.env.M365_CLIENT_SECRET;
+  const from = process.env.VOUCHER_FROM_EMAIL;
+  if (!tenantId || !clientId || !clientSecret || from?.toLowerCase() !== "info@premiumautosiskola.hu") return false;
+
+  try {
+    const tokenResponse = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(tenantId)}/oauth2/v2.0/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, grant_type: "client_credentials", scope: "https://graph.microsoft.com/.default" }),
+    });
+    if (!tokenResponse.ok) return false;
+    const token = await tokenResponse.json() as { access_token?: string };
+    if (!token.access_token) return false;
+
+    const content = `ÁTVÉTELI ELISMERVÉNY – elektronikus elállási nyilatkozat\n\nNyilatkozat-azonosító: ${input.reference}\nBeérkezés dátuma és időpontja (Europe/Budapest): ${input.receivedAt}\n\nA nyilatkozat tartalma:\n${input.declaration}\n\nFogyasztó neve: ${input.consumerName}\nRendelési/szerződésazonosító: ${input.orderNumber}\nVisszaigazolási e-mail-cím: ${input.consumerEmail}${input.postalAddress ? `\nPostai cím: ${input.postalAddress}` : ""}\n\nEzt az üzenetet a Prémium Oktatás Kft. elektronikus átvételi elismervényként küldi. Kérjük, őrizd meg. Ha elírást találsz a megadott adatokban, válaszolj erre az e-mailre, vagy írj az info@premiumautosiskola.hu címre.\n\nPrémium Autósiskola`;
+    const response = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(from)}/sendMail`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          subject: `Elállási nyilatkozat átvételi elismervénye – ${input.orderNumber} – ${input.reference}`,
+          body: { contentType: "Text", content },
+          toRecipients: [{ emailAddress: { address: input.consumerEmail } }],
+          bccRecipients: [{ emailAddress: { address: "info@premiumautosiskola.hu" } }],
+          replyTo: [{ emailAddress: { address: "info@premiumautosiskola.hu" } }],
+        },
+        saveToSentItems: true,
+      }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function submitVoucherWithdrawal(
+  _previousState: VoucherWithdrawalState,
+  formData: FormData,
+): Promise<VoucherWithdrawalState> {
+  const consumerName = clean(formData.get("consumer_name") ?? undefined);
+  const consumerEmail = clean(formData.get("consumer_email") ?? undefined);
+  const orderNumber = clean(formData.get("order_number") ?? undefined).toUpperCase();
+  const postalAddress = clean(formData.get("postal_address") ?? undefined);
+  const declaration = "Elállok a megadott azonosítójú ajándékutalvány-vásárlási szerződéstől.";
+  const honeypot = clean(formData.get("website") ?? undefined);
+  const valid = consumerName.length >= 2 && consumerName.length <= 150
+    && consumerEmail.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(consumerEmail)
+    && /^PAU-\d{4}-[A-F0-9]{10}$/.test(orderNumber)
+    && postalAddress.length <= 250
+    && formData.get("confirm_declaration") === "on"
+    && honeypot === "";
+  if (!valid) return { error: "Ellenőrizd a nevedet, e-mail-címedet, rendelési azonosítót és a nyilatkozat megerősítését." };
+
+  const requestHeaders = await headers();
+  const ip = requestHeaders.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
+    ?? requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim()
+    ?? "unknown";
+  const nowMs = Date.now();
+  const attempt = recentWithdrawals.get(ip);
+  if (attempt && attempt.expiresAt > nowMs && attempt.count >= 3) {
+    return { error: "Rövid időn belül túl sok nyilatkozat érkezett. Kérjük, próbáld újra később, vagy írj az info@premiumautosiskola.hu címre." };
+  }
+  recentWithdrawals.set(ip, attempt && attempt.expiresAt > nowMs
+    ? { count: attempt.count + 1, expiresAt: attempt.expiresAt }
+    : { count: 1, expiresAt: nowMs + 30 * 60 * 1000 });
+
+  const now = new Date(nowMs);
+  const receivedAt = new Intl.DateTimeFormat("hu-HU", {
+    timeZone: "Europe/Budapest",
+    dateStyle: "long",
+    timeStyle: "long",
+  }).format(now);
+  const reference = `PA-EL-${now.getUTCFullYear()}-${randomBytes(4).toString("hex").toUpperCase()}`;
+  const emailSent = await sendVoucherWithdrawalReceipt({
+    reference, orderNumber, consumerName, consumerEmail, postalAddress, receivedAt, declaration,
+  });
+  if (!emailSent) {
+    return { error: "Az átvételi elismervényt most nem sikerült elküldeni, ezért az online nyilatkozat beérkezését nem tudjuk visszaigazolni. Kérjük, küldd el a nyilatkozatot az info@premiumautosiskola.hu címre, és őrizd meg az elküldött levelet." };
+  }
+  return { success: true, reference, receivedAt };
 }
