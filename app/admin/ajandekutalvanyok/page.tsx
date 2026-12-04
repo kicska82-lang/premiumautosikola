@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import VoucherOrderActions from "./VoucherOrderActions";
+import VoucherMailTest from "./VoucherMailTest";
 
 export const metadata: Metadata = { title: "Ajándékutalványok · Admin" };
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export default async function GiftVoucherAdminPage() {
     <p className="text-xs font-black uppercase tracking-[.18em] text-amber-700">Rendeléskezelés</p>
     <h1 className="mt-2 text-3xl font-black text-slate-950">Ajándékutalványok</h1>
     <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">A vásárlói és számlázási adatokat csak jogosult admin látja. A befizetés rögzítése után állítsd ki a számlát a megnevezett felhasználó nevére; a számla kiállítási napjának rögzítése aktiválja az utalványt és indítja az e-mailt.</p>
+    <VoucherMailTest />
     <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Rögzített feltétel:</strong> az utalvány a számla kiállításának napjától számított 1 évig, egy összegben, a számlán megnevezett személy által használható fel; nem átruházható. <strong className="mt-2 block">A teljes induláshoz még:</strong> vásárlási feltételek és elfogadásuk naplózása; lemondási/visszatérítési és elállási feltételek véglegesítése; egyszeri beváltás adminisztrálása; számlázási folyamat és e-mail-domain hitelesítése. <Link href="/ajandekutalvany" className="ml-1 font-bold underline">Vásárlói oldal megnyitása</Link></div>
     {error ? <div className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">Az ajándékutalvány-tábla nem érhető el. Alkalmazni kell a Supabase-migrációt: <code>202612030001_gift_vouchers.sql</code>.</div>
       : orders.length === 0 ? <p className="mt-6 rounded-2xl bg-white p-8 text-slate-600 shadow-sm">Még nincs ajándékutalvány-rendelés. A rendelések ezen az oldalon jelennek meg.</p>

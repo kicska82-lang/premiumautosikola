@@ -32,6 +32,59 @@ function isMicrosoftMailConfigured() {
   );
 }
 
+export async function sendVoucherMailTest() {
+  await requireAdmin();
+
+  const tenantId = process.env.M365_TENANT_ID;
+  const clientId = process.env.M365_CLIENT_ID;
+  const clientSecret = process.env.M365_CLIENT_SECRET;
+  const from = process.env.VOUCHER_FROM_EMAIL;
+  const configured = isMicrosoftMailConfigured();
+
+  if (!configured || !tenantId || !clientId || !clientSecret || !from) {
+    return { ok: false, message: "A Microsoft 365 e-mailküldés Production-beállításai hiányosak." };
+  }
+  if (from.toLowerCase() !== "info@premiumautosiskola.hu") {
+    return { ok: false, message: "A teszt biztonsági okból csak az info@premiumautosiskola.hu feladócímről futtatható." };
+  }
+
+  try {
+    const tokenResponse = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(tenantId)}/oauth2/v2.0/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: "client_credentials",
+        scope: "https://graph.microsoft.com/.default",
+      }),
+    });
+    if (!tokenResponse.ok) return { ok: false, message: "A Microsoft 365 hitelesítés sikertelen. Ellenőrizd az alkalmazás Production-beállításait." };
+    const token = await tokenResponse.json() as { access_token?: string };
+    if (!token.access_token) return { ok: false, message: "A Microsoft 365 nem adott küldési tokent." };
+
+    const response = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(from)}/sendMail`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          subject: "Tesztlevél – Prémium Autósiskola ajándékutalvány",
+          body: {
+            contentType: "Text",
+            content: "Ez egy technikai tesztlevél. Nem tartozik hozzá vásárlás, rendelés vagy ajándékutalvány.",
+          },
+          toRecipients: [{ emailAddress: { address: "info@premiumautosiskola.hu" } }],
+        },
+        saveToSentItems: true,
+      }),
+    });
+    if (!response.ok) return { ok: false, message: "A Microsoft Graph visszautasította a tesztküldést. Ellenőrizd a Mail.Send jogosultságot és az info@ postafiók-korlátozást." };
+    return { ok: true, message: "A tesztlevél elküldésre került az info@premiumautosiskola.hu címre. Ellenőrizd a Beérkezett és a Levélszemét mappát." };
+  } catch {
+    return { ok: false, message: "A tesztlevélküldés nem érhető el. Ellenőrizd a Microsoft 365 beállításait és a hálózati kapcsolatot." };
+  }
+}
+
 async function sendVoucherEmail(order: VoucherOrder) {
   const tenantId = process.env.M365_TENANT_ID;
   const clientId = process.env.M365_CLIENT_ID;
