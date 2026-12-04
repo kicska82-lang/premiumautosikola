@@ -4,6 +4,7 @@ import type { SiteSettings } from "@/types/content";
 
 const documents = [
   { href: "/ajandekutalvany", label: "Ajándékutalvány" },
+  { href: "/ajandekutalvany/feltetelek", label: "Ajándékutalvány vásárlási feltételek" },
   { href: "/kreta-ejogsi", label: "KRÉTA eJogsi – gyakorlati képzés" },
   { href: "/forgalmi-helyzetek", label: "Forgalmi helyzetek – bemutató" },
   { href: "/dokumentumok/kresz-gyorssegedlet", label: "KRESZ gyorssegédlet" },

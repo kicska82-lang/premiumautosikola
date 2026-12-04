@@ -6,6 +6,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export type GiftVoucherFormState = {
   error?: string;
+  emailWarning?: string;
+  emailSent?: boolean;
   orderNumber?: string;
   success?: boolean;
 };
@@ -13,6 +15,60 @@ export type GiftVoucherFormState = {
 const recentSubmissions = new Map<string, { count: number; expiresAt: number }>();
 
 const clean = (value: FormDataEntryValue | undefined) => typeof value === "string" ? value.trim() : "";
+
+async function sendOrderConfirmationEmail(input: {
+  orderNumber: string;
+  purchaserName: string;
+  purchaserEmail: string;
+  amountHuf: number;
+}) {
+  const tenantId = process.env.M365_TENANT_ID;
+  const clientId = process.env.M365_CLIENT_ID;
+  const clientSecret = process.env.M365_CLIENT_SECRET;
+  const from = process.env.VOUCHER_FROM_EMAIL;
+  if (!tenantId || !clientId || !clientSecret || from?.toLowerCase() !== "info@premiumautosiskola.hu") {
+    return false;
+  }
+
+  try {
+    const tokenResponse = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(tenantId)}/oauth2/v2.0/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: "client_credentials",
+        scope: "https://graph.microsoft.com/.default",
+      }),
+    });
+    if (!tokenResponse.ok) return false;
+    const token = await tokenResponse.json() as { access_token?: string };
+    if (!token.access_token) return false;
+
+    const amount = new Intl.NumberFormat("hu-HU").format(input.amountHuf);
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.premiumautosiskola.hu";
+    const termsUrl = new URL("/ajandekutalvany/feltetelek", baseUrl).toString();
+    const response = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(from)}/sendMail`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          subject: `Ajándékutalvány-rendelés visszaigazolása – ${input.orderNumber}`,
+          body: {
+            contentType: "Text",
+            content: `Kedves ${input.purchaserName}!\n\nRögzítettük az ajándékutalvány-rendelésedet.\n\nRendelési azonosító: ${input.orderNumber}\nUtalvány értéke: ${amount} Ft\nKedvezményezett: Prémium Autósiskola\nBankszámlaszám: 10410400-00000190-33608936\nKözlemény: ${input.orderNumber}\n\nA befizetés ellenőrzése és a számla kiállítása után aktiváljuk, majd erre az e-mail-címre küldjük a nyomtatható ajándékkártyát. Az utalvány a számla kiállításától számított 1 évig, a megnevezett személy részére használható fel; készpénzre nem váltható.\n\nVásárlási feltételek: ${termsUrl}\n\nKérdés esetén: info@premiumautosiskola.hu, +36 20 313 7137\n\nPrémium Autósiskola`,
+          },
+          toRecipients: [{ emailAddress: { address: input.purchaserEmail } }],
+          replyTo: [{ emailAddress: { address: "info@premiumautosiskola.hu" } }],
+        },
+        saveToSentItems: true,
+      }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
 
 export async function submitGiftVoucherOrder(
   _previousState: GiftVoucherFormState,
@@ -88,5 +144,16 @@ export async function submitGiftVoucherOrder(
     return { error: "Az ajándékutalvány-rendelés adatbázisa még nincs élesítve. Hamarosan újra próbálhatod." };
   }
 
-  return { success: true, orderNumber };
+  const emailSent = await sendOrderConfirmationEmail({
+    orderNumber,
+    purchaserName: data.purchaser_name,
+    purchaserEmail: data.purchaser_email,
+    amountHuf: data.amount_huf,
+  });
+  return {
+    success: true,
+    orderNumber,
+    emailSent,
+    emailWarning: emailSent ? undefined : "A rendelést rögzítettük, de az e-mailes visszaigazolást nem sikerült elküldeni. Mentsd el a rendelési azonosítót és az alábbi utalási adatokat; segítségért írj az info@premiumautosiskola.hu címre.",
+  };
 }

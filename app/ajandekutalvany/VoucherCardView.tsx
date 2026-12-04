@@ -27,22 +27,14 @@ export default function VoucherCardView({
   return (
     <article className="relative isolate mx-auto min-h-[500px] w-full max-w-3xl overflow-hidden rounded-[28px] border border-amber-300/70 bg-[#111c34] p-7 text-white shadow-2xl sm:min-h-[540px] sm:p-12 print:min-h-[0] print:max-w-none print:rounded-none print:p-10 print:shadow-none print:[print-color-adjust:exact]">
       <Image
-        src="/images/nyiregyhaza-premium-hero.webp"
+        src="/images/ajandekutalvany-nyiregyhaza-szalag.png"
         alt=""
         fill
         priority
         sizes="(max-width: 768px) 100vw, 768px"
         className="-z-20 object-cover"
       />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-br from-[#081329]/90 via-[#101b34]/80 to-[#071124]/85 print:bg-[#0b1730]/75" />
-
-      <svg aria-hidden="true" viewBox="0 0 160 170" className="absolute -right-1 top-0 z-10 w-24 drop-shadow-[0_8px_8px_rgba(0,0,0,.45)] sm:right-6 sm:top-4 sm:w-32">
-        <path d="M72 71 38 151 71 138 88 164 101 82Z" fill="#a30d25" stroke="#ff7181" strokeWidth="4" />
-        <path d="m91 72 38 75-36-8-13 25-11-89Z" fill="#c41230" stroke="#ff7181" strokeWidth="4" />
-        <path d="M79 72C13 20 9 95 72 90c-8 39-66 16-47-10 11-15 33-14 54-3Z" fill="#dc1838" stroke="#ff8290" strokeWidth="5" />
-        <path d="M82 72c66-52 70 23 7 18 8 39 66 16 47-10-11-15-33-14-54-3Z" fill="#bd102c" stroke="#ff8290" strokeWidth="5" />
-        <path d="M57 76c0-18 45-19 46 0 1 20-45 19-46 0Z" fill="#ef2944" stroke="#ff9aa4" strokeWidth="4" />
-      </svg>
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(5,15,34,.74)_0%,rgba(5,15,34,.48)_55%,rgba(5,15,34,.18)_100%),linear-gradient(180deg,rgba(5,15,34,.05)_0%,rgba(5,15,34,.14)_55%,rgba(5,15,34,.65)_100%)] print:bg-[#0b1730]/55" />
 
       <div className="relative z-20 pr-16 sm:pr-20">
         <p className="text-[10px] font-black uppercase tracking-[.24em] text-amber-300 sm:text-xs">Prémium Autósiskola · Nyíregyháza</p>

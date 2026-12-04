@@ -19,6 +19,7 @@ export default function GiftVoucherForm() {
       <div className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-100 text-2xl text-emerald-800">✓</div>
       <h2 className="mt-4 text-2xl font-black text-slate-950">Rögzítettük a rendelést</h2>
       <p className="mt-2 text-slate-600">A rendelési azonosító: <strong className="text-slate-950">{state.orderNumber}</strong></p>
+      {state.emailSent ? <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">A visszaigazolást elküldtük a megadott e-mail-címre.</p> : state.emailWarning && <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">{state.emailWarning}</p>}
       <div className="mt-5 rounded-2xl bg-slate-50 p-5 text-sm leading-6 text-slate-700">
         <p className="font-bold text-slate-950">Utalás adatai</p>
         <p className="mt-2">Kedvezményezett: Prémium Autósiskola</p>
@@ -26,7 +27,7 @@ export default function GiftVoucherForm() {
         <p>Összeg: <strong>{money(amountNumber)}</strong></p>
         <p>Közlemény: <strong>{state.orderNumber}</strong></p>
       </div>
-      <p className="mt-4 text-sm leading-6 text-slate-600">A számla kiállítása után az utalvány aktiválódik, és a kiállítás napjától számítva 1 évig használható fel. Kizárólag a számlán megnevezett személy használhatja; nem átruházható.</p>
+      <p className="mt-4 text-sm leading-6 text-slate-600">A számla kiállítása után az utalvány aktiválódik, és a kiállítás napjától számítva 1 évig használható fel. Kizárólag a számlán megnevezett személy használhatja; nem átruházható, pénzre nem váltható.</p>
       <p className="mt-4 text-sm"><a className="font-bold text-amber-700 underline" href="mailto:info@premiumautosiskola.hu">Kérdésed van? Írj nekünk.</a></p>
     </section>;
   }
@@ -68,9 +69,9 @@ export default function GiftVoucherForm() {
     <section className="rounded-3xl border border-amber-200 bg-amber-50/80 p-5 sm:p-7">
       <p className="text-xs font-black uppercase tracking-[.18em] text-amber-800">04 · Megrendelés áttekintése</p>
       <div className="mt-4 flex items-center justify-between gap-3 border-b border-amber-200 pb-4"><span className="text-slate-700">Ajándékutalvány értéke</span><strong className="text-xl text-slate-950">{money(amountNumber)}</strong></div>
-      <p className="mt-4 text-sm leading-6 text-slate-700">A rendelés elküldése után megkapod az utalási adatokat. A befizetés ellenőrzése és a számla kiállítása után aktiváljuk az egyedi azonosítójú utalványt, amely a számlán szereplő személy nevére szól. Elméleti és gyakorlati képzés díjára, egy összegben használható fel, a számla kiállításától számított 1 évig.</p>
+      <p className="mt-4 text-sm leading-6 text-slate-700">A rendelés elküldése után megkapod az utalási adatokat. A befizetés ellenőrzése és a számla kiállítása után aktiváljuk az egyedi azonosítójú utalványt, amely a számlán szereplő személy nevére szól. Elméleti és gyakorlati képzés díjára, egy összegben használható fel, a számla kiállításától számított 1 évig. Önkéntes visszatérítésre és készpénzre váltásra nincs lehetőség; a kötelező jogszabályi fogyasztói jogok ettől nem korlátozódnak.</p>
       <label className="mt-5 flex items-start gap-3 text-sm leading-6 text-slate-700"><input className="mt-1 h-4 w-4 accent-amber-500" type="checkbox" name="privacy_consent" required /><span>Elolvastam az <Link className="font-bold text-amber-800 underline" href="/adatkezeles" target="_blank">adatkezelési tájékoztatót</Link>, és tudomásul veszem, hogy a rendelés és számlázás teljesítéséhez megadott adataimat kezelik.</span></label>
-      <label className="mt-3 flex items-start gap-3 text-sm leading-6 text-slate-700"><input className="mt-1 h-4 w-4 accent-amber-500" type="checkbox" name="purchase_terms" required /><span>Tudomásul veszem, hogy ez banki átutalással rendezendő, fizetési kötelezettséggel járó megrendelés. Az utalvány a számlán megnevezett személy nevére szól, nem átruházható, egy összegben használható fel, és a számla kiállításától számított 1 évig érvényes. <strong>A lemondás/visszatérítés részletes feltételei még véglegesítés alatt állnak.</strong></span></label>
+      <label className="mt-3 flex items-start gap-3 text-sm leading-6 text-slate-700"><input className="mt-1 h-4 w-4 accent-amber-500" type="checkbox" name="purchase_terms" required /><span>Elfogadom az <Link className="font-bold text-amber-800 underline" href="/ajandekutalvany/feltetelek" target="_blank">ajándékutalvány vásárlási feltételeit</Link>. Tudomásul veszem, hogy a megrendelés fizetési kötelezettséggel jár, az utalvány névre szóló, nem átruházható, a számla kiállításától számított 1 évig érvényes, és készpénzre nem váltható. A kötelező jogszabályi fogyasztói jogok fennmaradnak.</span></label>
       <div className="hidden" aria-hidden="true"><label>Ne töltsd ki<input name="honeypot" tabIndex={-1} autoComplete="off" /></label></div>
       {state.error && <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-800" role="alert">{state.error}</p>}
       <button disabled={pending || amountNumber < 1000 || amountNumber > 2000000} className="mt-6 w-full rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-4 text-base font-black text-slate-950 shadow-lg shadow-amber-500/20 transition hover:from-amber-300 hover:to-amber-400 disabled:cursor-wait disabled:opacity-60">{pending ? "Rendelés rögzítése…" : `Fizetési kötelezettséggel járó megrendelés · ${money(amountNumber)}`}</button>
