@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { budapestToday, formatGiftVoucherDate, giftVoucherValidUntil, isValidGiftVoucherDate } from "@/lib/gift-vouchers";
 
 const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
@@ -18,6 +19,66 @@ type VoucherOrder = {
   invoice_issued_at: string;
   valid_until: string;
 };
+
+export type VoucherInvoiceUploadState = {
+  error?: string;
+  success?: string;
+};
+
+const invoiceBucket = "gift-voucher-invoices";
+const maxInvoiceBytes = 3 * 1024 * 1024;
+
+export async function uploadVoucherInvoice(
+  _previousState: VoucherInvoiceUploadState,
+  formData: FormData,
+): Promise<VoucherInvoiceUploadState> {
+  const orderId = String(formData.get("order_id") ?? "");
+  if (!isUuid(orderId)) return { error: "Érvénytelen rendelésazonosító." };
+
+  const file = formData.get("invoice_pdf");
+  if (!(file instanceof File) || file.size === 0) return { error: "Válaszd ki a kiállított számla PDF-fájlját." };
+  if (file.size > maxInvoiceBytes) return { error: "A számla PDF legfeljebb 3 MB lehet." };
+  if (file.type !== "application/pdf") return { error: "Csak PDF-formátumú számla tölthető fel." };
+  const fileHeader = new TextDecoder().decode(await file.slice(0, 5).arrayBuffer());
+  if (fileHeader !== "%PDF-") return { error: "A kiválasztott fájl nem érvényes PDF-dokumentum." };
+
+  const { supabase } = await requireAdmin();
+  const { data: order, error: orderError } = await supabase.from("gift_voucher_orders")
+    .select("id,order_number,payment_status,voucher_status")
+    .eq("id", orderId).maybeSingle();
+  if (orderError || !order) return { error: "A rendelés nem található." };
+  if (order.payment_status !== "paid") return { error: "A számlát csak a befizetés adminisztrátori ellenőrzése után töltheted fel." };
+  if (order.voucher_status !== "inactive") return { error: "Ehhez a rendeléshez az utalvány már aktiválva van; a számlafájl utólag nem cserélhető." };
+
+  const safeFileName = file.name.replace(/[^\p{L}\p{N}._-]/gu, "_").slice(0, 120) || "szamla.pdf";
+  const storagePath = `${order.order_number}/${crypto.randomUUID()}.pdf`;
+  const adminClient = createAdminClient();
+  const { error: uploadError } = await adminClient.storage.from(invoiceBucket).upload(
+    storagePath,
+    new Uint8Array(await file.arrayBuffer()),
+    { contentType: "application/pdf", cacheControl: "0", upsert: false },
+  );
+  if (uploadError) return { error: "A számlát nem sikerült biztonságosan feltölteni. Ellenőrizd a tárhely-migrációt, majd próbáld újra." };
+
+  const { data: updatedOrder, error: updateError } = await supabase.from("gift_voucher_orders")
+    .update({
+      invoice_file_path: storagePath,
+      invoice_file_name: safeFileName,
+      invoice_file_uploaded_at: new Date().toISOString(),
+    })
+    .eq("id", orderId)
+    .eq("payment_status", "paid")
+    .eq("voucher_status", "inactive")
+    .select("id")
+    .maybeSingle();
+  if (updateError || !updatedOrder) {
+    await adminClient.storage.from(invoiceBucket).remove([storagePath]);
+    return { error: "A számla feltöltődött, de a rendeléshez nem sikerült rögzíteni. Frissítsd az oldalt, és próbáld újra." };
+  }
+
+  revalidatePath("/admin/ajandekutalvanyok");
+  return { success: `A számla biztonságosan feltöltve: ${safeFileName}. Az utalványt csak a számla dátumának megadása után tudod aktiválni és elküldeni.` };
+}
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
@@ -168,16 +229,19 @@ export async function issueVoucherInvoiceAndActivate(id: string, invoiceIssuedAt
   const orderId = id;
   const { supabase } = await requireAdmin();
   const { data: row, error: loadError } = await supabase.from("gift_voucher_orders")
-    .select("id,order_number,voucher_code,amount_huf,purchaser_name,purchaser_email,billing_name,recipient_name,gift_message,payment_status")
+    .select("id,order_number,voucher_code,amount_huf,purchaser_name,purchaser_email,billing_name,recipient_name,gift_message,payment_status,voucher_status,invoice_issued_at,invoice_file_path")
     .eq("id", orderId).maybeSingle();
   if (loadError || !row) return { ok: false, message: "A rendelés nem található." };
   if (row.payment_status !== "paid") return { ok: false, message: "A számlát és az utalványt csak a befizetés rögzítése után aktiváld." };
+  if (!row.invoice_file_path) return { ok: false, message: "Az utalvány aktiválásához előbb töltsd fel a számla PDF-fájlját." };
+  if (row.voucher_status !== "inactive" || row.invoice_issued_at) return { ok: false, message: "Az utalvány már aktiválva van; e-mailküldési hiba esetén használd az újraküldés gombot." };
   const validUntil = giftVoucherValidUntil(invoiceIssuedAt);
   if (validUntil < budapestToday()) return { ok: false, message: "A megadott számladátum alapján az utalvány már lejárt. Ellenőrizd a kiállítás dátumát." };
-  const { error } = await supabase.from("gift_voucher_orders").update({
+  const { data: activatedOrder, error } = await supabase.from("gift_voucher_orders").update({
     invoice_issued_at: invoiceIssuedAt, voucher_status: "active", valid_until: validUntil,
-  }).eq("id", orderId).eq("payment_status", "paid");
-  if (error) return { ok: false, message: "A számla dátumát nem sikerült menteni. Ellenőrizd, hogy az új adatbázis-mező telepítve van-e." };
+  }).eq("id", orderId).eq("payment_status", "paid").eq("voucher_status", "inactive")
+    .is("invoice_issued_at", null).not("invoice_file_path", "is", null).select("id").maybeSingle();
+  if (error || !activatedOrder) return { ok: false, message: "A számla dátumát nem sikerült rögzíteni vagy az utalvány állapota közben megváltozott." };
   const delivery = await sendVoucherEmail({ ...row, invoice_issued_at: invoiceIssuedAt, valid_until: validUntil } as VoucherOrder);
   await supabase.from("gift_voucher_orders").update({
     email_status: delivery.sent ? "sent" : delivery.configured ? "failed" : "not_sent",
@@ -193,9 +257,10 @@ export async function resendVoucherEmail(id: string) {
   const orderId = id;
   const { supabase } = await requireAdmin();
   const { data: row, error } = await supabase.from("gift_voucher_orders")
-    .select("id,order_number,voucher_code,amount_huf,purchaser_name,purchaser_email,billing_name,recipient_name,gift_message,payment_status,invoice_issued_at,valid_until")
+    .select("id,order_number,voucher_code,amount_huf,purchaser_name,purchaser_email,billing_name,recipient_name,gift_message,payment_status,invoice_issued_at,valid_until,invoice_file_path")
     .eq("id", orderId).eq("payment_status", "paid").eq("voucher_status", "active").maybeSingle();
   if (error || !row || !row.invoice_issued_at) return { ok: false, message: "Ehhez a rendeléshez nincs rögzítve számlakiállítási dátum." };
+  if (!row.invoice_file_path) return { ok: false, message: "Az e-mail újraküldéséhez előbb töltsd fel a számla PDF-fájlját." };
   const validUntil = row.valid_until ?? giftVoucherValidUntil(row.invoice_issued_at);
   if (validUntil < budapestToday()) return { ok: false, message: "Ez az utalvány már lejárt; újraküldés előtt ellenőrizd a státuszát." };
   const delivery = await sendVoucherEmail({ ...row, invoice_issued_at: row.invoice_issued_at, valid_until: validUntil } as VoucherOrder);

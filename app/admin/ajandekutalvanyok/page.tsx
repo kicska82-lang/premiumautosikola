@@ -26,6 +26,9 @@ type Order = {
   email_status: string;
   created_at: string;
   invoice_issued_at: string | null;
+  invoice_file_path: string | null;
+  invoice_file_name: string | null;
+  invoice_file_uploaded_at: string | null;
   valid_until: string | null;
 };
 
@@ -39,7 +42,7 @@ export default async function GiftVoucherAdminPage() {
   return <div className="mx-auto max-w-7xl">
     <p className="text-xs font-black uppercase tracking-[.18em] text-amber-700">Rendeléskezelés</p>
     <h1 className="mt-2 text-3xl font-black text-slate-950">Ajándékutalványok</h1>
-    <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">A vásárlói és számlázási adatokat csak jogosult admin látja. A befizetés rögzítése után állítsd ki a számlát a megnevezett felhasználó nevére; a számla kiállítási napjának rögzítése aktiválja az utalványt és indítja az e-mailt.</p>
+    <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">A vásárlói és számlázási adatokat csak jogosult admin látja. A befizetés ellenőrzése után állítsd ki a számlát a megnevezett felhasználó nevére, töltsd fel a PDF-et, majd rögzítsd a kiállítás napját. Az utalvány számla nélkül nem aktiválható és nem küldhető ki.</p>
     <VoucherMailTest />
     <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Rögzített feltétel:</strong> az utalvány a számla kiállításának napjától számított 1 évig, egy összegben, a számlán megnevezett személy által használható fel; nem átruházható. Az utalvány megrendelése különül el a későbbi járművezetői képzési szerződéstől, amelyet a kedvezményezett beiratkozáskor köt meg. Az önkéntes visszaváltás kizárása nem érinti a kötelező jogszabályi fogyasztói jogokat; a vásárlási feltételek és az elektronikus elállási felület elérhetők a <Link href="/ajandekutalvany/feltetelek" className="font-bold underline">vásárlási feltételeknél</Link> és az <Link href="/ajandekutalvany/elallas" className="font-bold underline">elállási oldalon</Link>. <Link href="/ajandekutalvany" className="ml-1 font-bold underline">Vásárlói oldal megnyitása</Link></div>
     {error ? <div className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">Az ajándékutalvány-tábla nem érhető el. Alkalmazni kell a Supabase-migrációt: <code>202612030001_gift_vouchers.sql</code>.</div>
@@ -52,7 +55,7 @@ export default async function GiftVoucherAdminPage() {
             <p className="mt-2 text-xs text-slate-500">Utalványkód: {order.voucher_code} · Számla: {order.invoice_issued_at ? new Intl.DateTimeFormat("hu-HU", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${order.invoice_issued_at}T12:00:00Z`)) : "még nincs rögzítve"} · Lejárat: {order.valid_until ? new Intl.DateTimeFormat("hu-HU", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${order.valid_until}T12:00:00Z`)) : "számla kiállításától számított 1 év"} · E-mail: {order.email_status === "sent" ? "elküldve" : order.email_status === "failed" ? "küldési hiba" : "nincs elküldve"}</p>
             {order.payment_status === "paid" && order.voucher_status === "active" && <Link className="mt-2 inline-block text-sm font-bold text-amber-800 underline" href={`/ajandekutalvany/kartya/${order.voucher_code}`} target="_blank">Nyomtatható kártya megnyitása</Link>}
           </div>
-          <VoucherOrderActions id={order.id} paymentStatus={order.payment_status} emailStatus={order.email_status} invoiceIssuedAt={order.invoice_issued_at} validUntil={order.valid_until} />
+          <VoucherOrderActions id={order.id} paymentStatus={order.payment_status} emailStatus={order.email_status} invoiceIssuedAt={order.invoice_issued_at} invoiceFilePath={order.invoice_file_path} invoiceFileName={order.invoice_file_name} validUntil={order.valid_until} />
         </article>)}</div>}
   </div>;
 }
