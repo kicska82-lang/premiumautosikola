@@ -79,6 +79,14 @@ export default function VoucherOrderActions({
           }}
           className={`block w-full rounded-lg border px-3 py-2 text-center text-sm font-bold ${invoiceDate && !pending ? "border-slate-300 bg-white text-slate-800 hover:bg-slate-50" : "pointer-events-none border-slate-200 bg-slate-100 text-slate-400"}`}
         >Utalvány PDF-előnézete</a>
+        <a
+          href={invoiceDate ? `/admin/ajandekutalvanyok/${id}/email-preview?invoiceIssuedAt=${encodeURIComponent(invoiceDate)}` : undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-disabled={!invoiceDate || pending}
+          onClick={(event) => { if (!invoiceDate || pending) event.preventDefault(); }}
+          className={`block w-full rounded-lg border px-3 py-2 text-center text-sm font-bold ${invoiceDate && !pending ? "border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100" : "pointer-events-none border-slate-200 bg-slate-100 text-slate-400"}`}
+        >Teljes e-mail előnézete · küldés nélkül</a>
         <button disabled={pending || !invoiceDate || previewedInvoiceDate !== invoiceDate} onClick={issueInvoice} className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-60">{pending ? "Aktiválás és küldés…" : previewedInvoiceDate === invoiceDate && invoiceDate ? "Ellenőriztem – aktiválás és elküldés" : "Előbb nézd meg az előnézetet"}</button>
       </div>}
     </div>}
@@ -86,6 +94,7 @@ export default function VoucherOrderActions({
     {paymentStatus === "paid" && invoiceIssuedAt && <div className="space-y-2">
       <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold leading-5 text-emerald-800">Számla kiállítva: {formatDate(invoiceIssuedAt)}{validUntil ? ` · Érvényes: ${formatDate(validUntil)}` : ""} · Utalvány aktív</p>
       {invoiceFilePath && <a className="inline-block text-xs font-bold text-slate-700 underline" href={`/admin/ajandekutalvanyok/${id}/invoice`} target="_blank" rel="noreferrer">Feltöltött számla megnyitása · {invoiceFileName || "PDF"}</a>}
+      {invoiceFilePath && <a className="block w-full rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-center text-sm font-bold text-amber-950 hover:bg-amber-100" href={`/admin/ajandekutalvanyok/${id}/email-preview`} target="_blank" rel="noreferrer">Teljes e-mail előnézete · küldés nélkül</a>}
     </div>}
 
     {paymentStatus === "paid" && invoiceIssuedAt && invoiceFilePath && emailStatus !== "sent" && <button disabled={pending} onClick={() => act(resendVoucherEmail)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 disabled:opacity-60">{pending ? "Küldés…" : "Utalvány e-mail újraküldése"}</button>}

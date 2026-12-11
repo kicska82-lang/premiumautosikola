@@ -51,6 +51,7 @@ function drawText(options: {
   size: number;
   color: string;
   weight?: number;
+  face?: "display";
   maxWidth?: number;
   letterSpacing?: number;
   anchor?: "start" | "middle" | "end";
@@ -94,7 +95,7 @@ function drawText(options: {
   return '<g fill="' + color + '" transform="translate(' + startX + ' ' + y + ') scale(' + horizontalScale + ' 1)">' + glyphPaths + '</g>';
 }
 
-function makeVoucherOverlay(input: GiftVoucherPdfInput, logo: Buffer, regularFonts: VoucherFontBuffers, boldFonts: VoucherFontBuffers) {
+function makeVoucherOverlay(input: GiftVoucherPdfInput, logo: Buffer, regularFonts: VoucherFontBuffers, boldFonts: VoucherFontBuffers, displayFonts: VoucherFontBuffers) {
   const gold = "#e9bd50";
   const white = "#fff8e9";
   const panelX = 59.85;
@@ -105,7 +106,11 @@ function makeVoucherOverlay(input: GiftVoucherPdfInput, logo: Buffer, regularFon
   const contentWidth = panelWidth * 0.889;
   const regularTypeface = { latin: fontkit(regularFonts.latin), latinExt: fontkit(regularFonts.latinExt) };
   const boldTypeface = { latin: fontkit(boldFonts.latin), latinExt: fontkit(boldFonts.latinExt) };
-  const drawVoucherText = (options: Parameters<typeof drawText>[0]) => drawText(options, options.weight === 700 ? boldTypeface : regularTypeface);
+  const displayTypeface = { latin: fontkit(displayFonts.latin), latinExt: fontkit(displayFonts.latinExt) };
+  const drawVoucherText = (options: Parameters<typeof drawText>[0]) => drawText(
+    options,
+    options.face === "display" ? displayTypeface : options.weight === 700 ? boldTypeface : regularTypeface,
+  );
   const amount = new Intl.NumberFormat("hu-HU").format(input.amountHuf);
   const message = input.giftMessage?.trim() || "Sok sikert kívánunk a jogosítvány megszerzéséhez!";
   const logoData = logo.toString("base64");
@@ -135,7 +140,7 @@ function makeVoucherOverlay(input: GiftVoucherPdfInput, logo: Buffer, regularFon
     '<rect x="' + panelX + '" y="' + panelY + '" width="' + panelWidth + '" height="' + panelHeight + '" rx="32" fill="#07142b" fill-opacity=".68" stroke="#e9bd50" stroke-width="2"/>',
     '<image href="data:image/png;base64,' + logoData + '" x="' + panelLogoX + '" y="' + panelLogoY + '" width="' + panelLogoWidth + '" height="' + panelLogoHeight + '" preserveAspectRatio="xMinYMid meet"/>',
     '<line x1="' + contentX + '" y1="' + panelRuleY + '" x2="' + (contentX + contentWidth) + '" y2="' + panelRuleY + '" stroke="' + gold + '" stroke-width="2" stroke-opacity=".9"/>',
-    drawVoucherText({ x: contentX, y: titleBaseline, text: "AJÁNDÉKUTALVÁNY", size: 53.5, color: gold, weight: 700, maxWidth: contentWidth }),
+    drawVoucherText({ x: contentX, y: titleBaseline, text: "AJÁNDÉKUTALVÁNY", size: 53.5, color: gold, weight: 700, face: "display", maxWidth: contentWidth }),
     drawVoucherText({ x: contentX, y: subtitleBaseline, text: "Elméleti vagy gyakorlati képzés díjához", size: 21.8, color: white, maxWidth: contentWidth }),
     drawVoucherText({ x: contentX, y: amountLabelBaseline, text: "UTALVÁNY ÉRTÉKE", size: 15.5, color: gold, weight: 700, maxWidth: contentWidth, letterSpacing: 1.2 }),
     drawVoucherText({ x: contentX, y: amountBaseline, text: amount + " Ft", size: 59, color: white, weight: 700, maxWidth: contentWidth }),
@@ -205,22 +210,20 @@ async function loadAsset(url: URL) {
 }
 
 export async function generateGiftVoucherPdf(input: GiftVoucherPdfInput, baseUrl: string) {
-  const [background, logo, regularLatinFont, regularLatinExtFont, boldLatinFont, boldLatinExtFont] = await Promise.all([
+  const fontDirectory = path.join(process.cwd(), "assets", "gift-voucher-fonts");
+  const [background, logo, regularFont, boldFont, displayBoldFont] = await Promise.all([
     loadAsset(new URL("/images/ajandekutalvany-nyiregyhaza-a4-hatter.png", baseUrl)),
     loadAsset(new URL("/print/brand/premiumautosiskola-logo-gold-gradient-transparent-master-preview.png", baseUrl)),
-    readFile(path.join(process.cwd(), "node_modules/@fontsource/manrope/files/manrope-latin-400-normal.woff")),
-    readFile(path.join(process.cwd(), "node_modules/@fontsource/manrope/files/manrope-latin-ext-400-normal.woff")),
-    readFile(path.join(process.cwd(), "node_modules/@fontsource/manrope/files/manrope-latin-700-normal.woff")),
-    readFile(path.join(process.cwd(), "node_modules/@fontsource/manrope/files/manrope-latin-ext-700-normal.woff")),
+    readFile(path.join(fontDirectory, "Verdana.ttf")),
+    readFile(path.join(fontDirectory, "Verdana-Bold.ttf")),
+    readFile(path.join(fontDirectory, "Georgia-Bold.ttf")),
   ]);
 
-  const overlay = makeVoucherOverlay(input, logo, {
-    latin: regularLatinFont,
-    latinExt: regularLatinExtFont,
-  }, {
-    latin: boldLatinFont,
-    latinExt: boldLatinExtFont,
-  });
+  const overlay = makeVoucherOverlay(input, logo,
+    { latin: regularFont, latinExt: regularFont },
+    { latin: boldFont, latinExt: boldFont },
+    { latin: displayBoldFont, latinExt: displayBoldFont },
+  );
   const resizedBackground = await sharp(background)
     .resize({ width: cardWidth, height: cardHeight, fit: "fill" })
     .jpeg({ quality: 82, mozjpeg: true })
