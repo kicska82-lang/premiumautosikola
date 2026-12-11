@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import sharp from "sharp";
 
@@ -14,16 +15,21 @@ const cardWidth = 1800;
 const cardHeight = 1273;
 const pdfPageWidth = 841.89;
 const pdfPageHeight = 595.276;
+const fontkitRequire = createRequire(path.join(process.cwd(), "package.json"));
 
-function escapeXml(value: string) {
-  return value.replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&apos;",
-  })[char] ?? char);
-}
+type VoucherFont = {
+  unitsPerEm: number;
+  glyphForCodePoint: (codePoint: number) => { id: number };
+  layout: (text: string) => {
+    glyphs: Array<{ path: { toSVG: () => string } }>;
+    positions: Array<{ xAdvance: number; xOffset: number; yOffset: number }>;
+  };
+};
+
+type VoucherFontSet = { latin: VoucherFont; latinExt: VoucherFont };
+type VoucherFontBuffers = { latin: Buffer; latinExt: Buffer };
+
+const fontkit = fontkitRequire("next/dist/compiled/@next/font/dist/fontkit").default as (font: Buffer) => VoucherFont;
 
 function drawText(options: {
   x: number;
@@ -32,23 +38,50 @@ function drawText(options: {
   size: number;
   color: string;
   weight?: number;
-  family?: string;
   maxWidth?: number;
   letterSpacing?: number;
   anchor?: "start" | "middle" | "end";
-}) {
-  const { x, y, text, size, color, weight = 400, family = "VoucherSans", maxWidth, letterSpacing, anchor = "start" } = options;
-  const normalized = escapeXml(text);
-  const measuredWidth = text.length * size * 0.54;
-  const fit = maxWidth && measuredWidth > maxWidth
-    ? ' textLength="' + maxWidth + '" lengthAdjust="spacingAndGlyphs"'
-    : "";
-  const spacing = letterSpacing ? ' letter-spacing="' + letterSpacing + '"' : "";
-  const textAnchor = anchor === "start" ? "" : ' text-anchor="' + anchor + '"';
-  return '<text x="' + x + '" y="' + y + '" fill="' + color + '" font-family="' + family + '" font-size="' + size + '" font-weight="' + weight + '"' + textAnchor + fit + spacing + '>' + normalized + '</text>';
+}, fonts: VoucherFontSet) {
+  const { x, y, text, size, color, maxWidth, letterSpacing = 0, anchor = "start" } = options;
+  const unitsToPixels = size / fonts.latin.unitsPerEm;
+  const runs: Array<{ font: VoucherFont; text: string }> = [];
+  for (const character of text.normalize("NFC")) {
+    const codePoint = character.codePointAt(0) ?? 0;
+    const primaryFont = fonts.latin.glyphForCodePoint(codePoint).id === 0 ? fonts.latinExt : fonts.latin;
+    const lastRun = runs[runs.length - 1];
+    if (lastRun?.font === primaryFont) lastRun.text += character;
+    else runs.push({ font: primaryFont, text: character });
+  }
+
+  const glyphs: Array<{ path: string; x: number; y: number }> = [];
+  let cursor = 0;
+  for (const run of runs) {
+    const layout = run.font.layout(run.text);
+    layout.glyphs.forEach((glyph, index) => {
+      const position = layout.positions[index];
+      glyphs.push({
+        path: glyph.path.toSVG(),
+        x: cursor + position.xOffset * unitsToPixels,
+        y: -position.yOffset * unitsToPixels,
+      });
+      cursor += position.xAdvance * unitsToPixels;
+    });
+  }
+
+  const naturalWidth = cursor + Math.max(0, glyphs.length - 1) * letterSpacing;
+  const horizontalScale = maxWidth && naturalWidth > maxWidth ? maxWidth / naturalWidth : 1;
+  const renderedWidth = naturalWidth * horizontalScale;
+  const startX = anchor === "middle" ? x - renderedWidth / 2 : anchor === "end" ? x - renderedWidth : x;
+  let letterSpacingOffset = 0;
+  const glyphPaths = glyphs.map((glyph) => {
+    const glyphX = glyph.x + letterSpacingOffset;
+    letterSpacingOffset += letterSpacing;
+    return '<path d="' + glyph.path + '" transform="translate(' + glyphX + ' ' + glyph.y + ') scale(' + unitsToPixels + ' ' + -unitsToPixels + ')"/>';
+  }).join("");
+  return '<g fill="' + color + '" transform="translate(' + startX + ' ' + y + ') scale(' + horizontalScale + ' 1)">' + glyphPaths + '</g>';
 }
 
-function makeVoucherOverlay(input: GiftVoucherPdfInput, logo: Buffer, regularFont: Buffer, boldFont: Buffer) {
+function makeVoucherOverlay(input: GiftVoucherPdfInput, logo: Buffer, regularFonts: VoucherFontBuffers, boldFonts: VoucherFontBuffers) {
   const gold = "#e9bd50";
   const white = "#fff8e9";
   const panelX = 59.85;
@@ -57,11 +90,12 @@ function makeVoucherOverlay(input: GiftVoucherPdfInput, logo: Buffer, regularFon
   const panelHeight = 696.6;
   const contentX = panelX + panelWidth * 0.055;
   const contentWidth = panelWidth * 0.889;
+  const regularTypeface = { latin: fontkit(regularFonts.latin), latinExt: fontkit(regularFonts.latinExt) };
+  const boldTypeface = { latin: fontkit(boldFonts.latin), latinExt: fontkit(boldFonts.latinExt) };
+  const drawVoucherText = (options: Parameters<typeof drawText>[0]) => drawText(options, options.weight === 700 ? boldTypeface : regularTypeface);
   const amount = new Intl.NumberFormat("hu-HU").format(input.amountHuf);
   const message = input.giftMessage?.trim() || "Sok sikert kívánunk a jogosítvány megszerzéséhez!";
   const logoData = logo.toString("base64");
-  const fontRegularData = regularFont.toString("base64");
-  const fontBoldData = boldFont.toString("base64");
   const panelLogoX = contentX;
   const panelLogoY = panelY + panelHeight * 0.0245;
   const panelLogoWidth = panelWidth * 0.347;
@@ -81,7 +115,6 @@ function makeVoucherOverlay(input: GiftVoucherPdfInput, logo: Buffer, regularFon
   const footerBaselineStart = footerTop + 26;
   const parts = [
     '<svg xmlns="http://www.w3.org/2000/svg" width="' + cardWidth + '" height="' + cardHeight + '" viewBox="0 0 ' + cardWidth + ' ' + cardHeight + '">',
-    '<style>@font-face{font-family:VoucherSans;src:url(data:font/woff2;base64,' + fontRegularData + ') format("woff2");font-weight:400}@font-face{font-family:VoucherSans;src:url(data:font/woff2;base64,' + fontBoldData + ') format("woff2");font-weight:700}</style>',
     '<rect x="21.4" y="21.4" width="1757.2" height="1230.2" rx="19" fill="none" stroke="#e9bd50" stroke-opacity=".84" stroke-width="2"/>',
     '<rect x="32" y="32" width="1736" height="1208" rx="15" fill="none" stroke="#e9bd50" stroke-opacity=".3" stroke-width="1"/>',
     '<image href="data:image/png;base64,' + logoData + '" x="' + (cardWidth * 0.2067) + '" y="' + (cardHeight * 0.6072) + '" width="' + (cardWidth * 0.0701) + '" height="' + (cardHeight * 0.0269) + '" preserveAspectRatio="xMidYMid meet"/>',
@@ -89,22 +122,22 @@ function makeVoucherOverlay(input: GiftVoucherPdfInput, logo: Buffer, regularFon
     '<rect x="' + panelX + '" y="' + panelY + '" width="' + panelWidth + '" height="' + panelHeight + '" rx="32" fill="#07142b" fill-opacity=".68" stroke="#e9bd50" stroke-width="2"/>',
     '<image href="data:image/png;base64,' + logoData + '" x="' + panelLogoX + '" y="' + panelLogoY + '" width="' + panelLogoWidth + '" height="' + panelLogoHeight + '" preserveAspectRatio="xMinYMid meet"/>',
     '<line x1="' + contentX + '" y1="' + panelRuleY + '" x2="' + (contentX + contentWidth) + '" y2="' + panelRuleY + '" stroke="' + gold + '" stroke-width="2" stroke-opacity=".9"/>',
-    drawText({ x: contentX, y: titleBaseline, text: "AJÁNDÉKUTALVÁNY", size: 53.5, color: gold, weight: 700, family: "Georgia, 'Times New Roman', serif", maxWidth: contentWidth }),
-    drawText({ x: contentX, y: subtitleBaseline, text: "Elméleti vagy gyakorlati képzés díjához", size: 21.8, color: white, maxWidth: contentWidth }),
-    drawText({ x: contentX, y: amountLabelBaseline, text: "UTALVÁNY ÉRTÉKE", size: 15.5, color: gold, weight: 700, maxWidth: contentWidth, letterSpacing: 1.2 }),
-    drawText({ x: contentX, y: amountBaseline, text: amount + " Ft", size: 59, color: white, weight: 700, family: "Georgia, 'Times New Roman', serif", maxWidth: contentWidth }),
+    drawVoucherText({ x: contentX, y: titleBaseline, text: "AJÁNDÉKUTALVÁNY", size: 53.5, color: gold, weight: 700, maxWidth: contentWidth }),
+    drawVoucherText({ x: contentX, y: subtitleBaseline, text: "Elméleti vagy gyakorlati képzés díjához", size: 21.8, color: white, maxWidth: contentWidth }),
+    drawVoucherText({ x: contentX, y: amountLabelBaseline, text: "UTALVÁNY ÉRTÉKE", size: 15.5, color: gold, weight: 700, maxWidth: contentWidth, letterSpacing: 1.2 }),
+    drawVoucherText({ x: contentX, y: amountBaseline, text: amount + " Ft", size: 59, color: white, weight: 700, maxWidth: contentWidth }),
     '<line x1="' + contentX + '" y1="' + amountRuleY + '" x2="' + (contentX + contentWidth) + '" y2="' + amountRuleY + '" stroke="' + gold + '" stroke-width="1.5" stroke-opacity=".65"/>',
-    drawText({ x: contentX, y: recipientLabelBaseline, text: "AJÁNDÉKOZOTT", size: 15, color: gold, weight: 700, maxWidth: contentWidth, letterSpacing: 1.2 }),
-    drawText({ x: contentX, y: recipientBaseline, text: input.recipientName, size: 32, color: white, weight: 700, family: "Georgia, 'Times New Roman', serif", maxWidth: contentWidth }),
-    drawText({ x: contentX, y: messageBaseline, text: message, size: 17, color: "#e8e7e1", maxWidth: contentWidth }),
-    drawText({ x: contentX, y: codeLabelBaseline, text: "EGYEDI UTALVÁNYKÓD", size: 14.5, color: gold, weight: 700, maxWidth: contentWidth, letterSpacing: 1.2 }),
-    drawText({ x: contentX, y: codeBaseline, text: input.voucherCode, size: 17, color: white, weight: 700, maxWidth: contentWidth, letterSpacing: 1 }),
-    input.expired ? '<rect x="' + (panelX + panelWidth * 0.69) + '" y="' + (panelY + 27) + '" width="230" height="34" rx="17" fill="#711823" fill-opacity=".78" stroke="#ff7373" stroke-opacity=".7"/><text x="' + (panelX + panelWidth * 0.69 + 115) + '" y="' + (panelY + 50) + '" text-anchor="middle" fill="#ffe4e4" font-family="VoucherSans" font-size="13" font-weight="700" letter-spacing="1">LEJÁRT UTALVÁNY</text>' : "",
+    drawVoucherText({ x: contentX, y: recipientLabelBaseline, text: "AJÁNDÉKOZOTT", size: 15, color: gold, weight: 700, maxWidth: contentWidth, letterSpacing: 1.2 }),
+    drawVoucherText({ x: contentX, y: recipientBaseline, text: input.recipientName, size: 32, color: white, weight: 700, maxWidth: contentWidth }),
+    drawVoucherText({ x: contentX, y: messageBaseline, text: message, size: 17, color: "#e8e7e1", maxWidth: contentWidth }),
+    drawVoucherText({ x: contentX, y: codeLabelBaseline, text: "EGYEDI UTALVÁNYKÓD", size: 14.5, color: gold, weight: 700, maxWidth: contentWidth, letterSpacing: 1.2 }),
+    drawVoucherText({ x: contentX, y: codeBaseline, text: input.voucherCode, size: 17, color: white, weight: 700, maxWidth: contentWidth, letterSpacing: 1 }),
+    input.expired ? '<rect x="' + (panelX + panelWidth * 0.69) + '" y="' + (panelY + 27) + '" width="230" height="34" rx="17" fill="#711823" fill-opacity=".78" stroke="#ff7373" stroke-opacity=".7"/>' + drawVoucherText({ x: panelX + panelWidth * 0.69 + 115, y: panelY + 50, text: "LEJÁRT UTALVÁNY", size: 13, color: "#ffe4e4", weight: 700, anchor: "middle", letterSpacing: 1 }) : "",
     '<rect x="0" y="' + footerTop + '" width="' + cardWidth + '" height="' + (cardHeight - footerTop) + '" fill="#07142b" fill-opacity=".94"/>',
     '<line x1="0" y1="' + footerTop + '" x2="' + cardWidth + '" y2="' + footerTop + '" stroke="' + gold + '" stroke-width="2"/>',
-    drawText({ x: cardWidth / 2, y: footerBaselineStart, text: "Felhasználható elméleti vagy gyakorlati járművezetői képzés díjára; beiratkozás és külön képzési szerződés szükséges.", size: 13.5, color: white, family: "VoucherSans", maxWidth: 1650, anchor: "middle" }),
-    drawText({ x: cardWidth / 2, y: footerBaselineStart + 19, text: "Névre szóló; nem átruházható, nem visszaváltható, készpénzre nem váltható. A számla dátumától 1 évig érvényes.", size: 13.5, color: white, family: "VoucherSans", maxWidth: 1650, anchor: "middle" }),
-    drawText({ x: cardWidth / 2, y: footerBaselineStart + 38, text: "Az utalványkód a számla rögzítését követően aktiválódik. Prémium Autósiskola · Nyíregyháza · info@premiumautosiskola.hu · +36 30 235 2597", size: 13.5, color: white, family: "VoucherSans", maxWidth: 1740, anchor: "middle" }),
+    drawVoucherText({ x: cardWidth / 2, y: footerBaselineStart, text: "Felhasználható elméleti vagy gyakorlati járművezetői képzés díjára; beiratkozás és külön képzési szerződés szükséges.", size: 13.5, color: white, maxWidth: 1650, anchor: "middle" }),
+    drawVoucherText({ x: cardWidth / 2, y: footerBaselineStart + 19, text: "Névre szóló; nem átruházható, nem visszaváltható, készpénzre nem váltható. A számla dátumától 1 évig érvényes.", size: 13.5, color: white, maxWidth: 1650, anchor: "middle" }),
+    drawVoucherText({ x: cardWidth / 2, y: footerBaselineStart + 38, text: "Az utalványkód a számla rögzítését követően aktiválódik. Prémium Autósiskola · Nyíregyháza · info@premiumautosiskola.hu · +36 30 235 2597", size: 13.5, color: white, maxWidth: 1740, anchor: "middle" }),
     '</svg>',
   ];
   return Buffer.from(parts.join(""));
@@ -159,14 +192,22 @@ async function loadAsset(url: URL) {
 }
 
 export async function generateGiftVoucherPdf(input: GiftVoucherPdfInput, baseUrl: string) {
-  const [background, logo, regularFont, boldFont] = await Promise.all([
+  const [background, logo, regularLatinFont, regularLatinExtFont, boldLatinFont, boldLatinExtFont] = await Promise.all([
     loadAsset(new URL("/images/ajandekutalvany-nyiregyhaza-a4-hatter.png", baseUrl)),
     loadAsset(new URL("/print/brand/premiumautosiskola-logo-gold-gradient-transparent-master-preview.png", baseUrl)),
-    readFile(path.join(process.cwd(), "node_modules/@fontsource/manrope/files/manrope-latin-ext-400-normal.woff2")),
-    readFile(path.join(process.cwd(), "node_modules/@fontsource/manrope/files/manrope-latin-ext-700-normal.woff2")),
+    readFile(path.join(process.cwd(), "node_modules/@fontsource/manrope/files/manrope-latin-400-normal.woff")),
+    readFile(path.join(process.cwd(), "node_modules/@fontsource/manrope/files/manrope-latin-ext-400-normal.woff")),
+    readFile(path.join(process.cwd(), "node_modules/@fontsource/manrope/files/manrope-latin-700-normal.woff")),
+    readFile(path.join(process.cwd(), "node_modules/@fontsource/manrope/files/manrope-latin-ext-700-normal.woff")),
   ]);
 
-  const overlay = makeVoucherOverlay(input, logo, regularFont, boldFont);
+  const overlay = makeVoucherOverlay(input, logo, {
+    latin: regularLatinFont,
+    latinExt: regularLatinExtFont,
+  }, {
+    latin: boldLatinFont,
+    latinExt: boldLatinExtFont,
+  });
   const resizedBackground = await sharp(background)
     .resize({ width: cardWidth, height: cardHeight, fit: "fill" })
     .jpeg({ quality: 82, mozjpeg: true })
