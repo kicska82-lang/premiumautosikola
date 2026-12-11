@@ -31,6 +31,7 @@ export default function VoucherOrderActions({
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
+  const [previewedInvoiceDate, setPreviewedInvoiceDate] = useState("");
   const [uploadState, uploadAction, uploading] = useActionState(uploadVoucherInvoice, initialUploadState);
 
   const act = (action: (id: string) => Promise<{ ok: boolean; message: string }>) => startTransition(async () => {
@@ -38,6 +39,10 @@ export default function VoucherOrderActions({
     setMessage(result.message);
   });
   const issueInvoice = () => startTransition(async () => {
+    if (!invoiceDate || previewedInvoiceDate !== invoiceDate) {
+      setMessage("A küldés előtt nyisd meg és ellenőrizd a személyre szabott PDF-előnézetet.");
+      return;
+    }
     const result = await issueVoucherInvoiceAndActivate(id, invoiceDate);
     setMessage(result.message);
   });
@@ -60,9 +65,21 @@ export default function VoucherOrderActions({
       {uploadState.success && <p className="text-xs leading-5 text-emerald-800" role="status">{uploadState.success}</p>}
       {invoiceFilePath && <div className="space-y-2 border-t border-amber-200 pt-3">
         <label className="block text-xs font-bold text-slate-700">Számla kiállításának napja
-          <input className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm" type="date" required value={invoiceDate} onChange={(event) => setInvoiceDate(event.target.value)} />
+          <input className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm" type="date" required value={invoiceDate} onChange={(event) => { setInvoiceDate(event.target.value); setPreviewedInvoiceDate(""); }} />
         </label>
-        <button disabled={pending || !invoiceDate} onClick={issueInvoice} className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-60">{pending ? "Aktiválás és küldés…" : "Utalvány aktiválása és elküldése"}</button>
+        <p className="text-xs leading-5 text-slate-600">Előbb nyisd meg a személyre szabott PDF-előnézetet. Ez csak megjeleníti az utalványt, nem aktiválja és nem küldi el.</p>
+        <a
+          href={invoiceDate ? `/admin/ajandekutalvanyok/${id}/voucher-preview?invoiceIssuedAt=${encodeURIComponent(invoiceDate)}` : undefined}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-disabled={!invoiceDate || pending}
+          onClick={(event) => {
+            if (!invoiceDate || pending) event.preventDefault();
+            else setPreviewedInvoiceDate(invoiceDate);
+          }}
+          className={`block w-full rounded-lg border px-3 py-2 text-center text-sm font-bold ${invoiceDate && !pending ? "border-slate-300 bg-white text-slate-800 hover:bg-slate-50" : "pointer-events-none border-slate-200 bg-slate-100 text-slate-400"}`}
+        >Utalvány PDF-előnézete</a>
+        <button disabled={pending || !invoiceDate || previewedInvoiceDate !== invoiceDate} onClick={issueInvoice} className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-60">{pending ? "Aktiválás és küldés…" : previewedInvoiceDate === invoiceDate && invoiceDate ? "Ellenőriztem – aktiválás és elküldés" : "Előbb nézd meg az előnézetet"}</button>
       </div>}
     </div>}
 
