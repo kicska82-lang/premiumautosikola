@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { budapestToday, formatGiftVoucherDate, giftVoucherValidUntil, isValidGiftVoucherDate } from "@/lib/gift-vouchers";
+import { generateGiftVoucherPdf, sanitizePdfFilename } from "@/lib/gift-voucher-pdf";
 
 const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 type VoucherOrder = {
@@ -18,6 +19,8 @@ type VoucherOrder = {
   gift_message: string | null;
   invoice_issued_at: string;
   valid_until: string;
+  invoice_file_path: string;
+  invoice_file_name: string;
 };
 
 export type VoucherInvoiceUploadState = {
@@ -156,18 +159,40 @@ async function sendVoucherEmail(order: VoucherOrder) {
     return { sent: false, configured: false, message: "Az utalvány aktív. Az automatikus e-mailhez még nincs beállítva a Microsoft 365 küldés." };
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.premiumautosiskola.hu";
-  const voucherUrl = new URL(`/ajandekutalvany/kartya/${encodeURIComponent(order.voucher_code)}`, baseUrl).toString();
-  const recipientName = order.recipient_name || order.billing_name || order.purchaser_name;
-  const invoiceIssuedAt = formatGiftVoucherDate(order.invoice_issued_at);
-  const validUntil = formatGiftVoucherDate(order.valid_until);
-  const message = order.gift_message ? `<p style="margin:20px 0;padding:16px;border-left:3px solid #eab534;background:#f8f5eb;color:#17233a">${escapeHtml(order.gift_message)}</p>` : "";
-  const amount = new Intl.NumberFormat("hu-HU").format(order.amount_huf);
-  const logoUrl = new URL("/images/logoo.png", baseUrl).toString();
-  const cityImageUrl = new URL("/images/ajandekutalvany-nyiregyhaza-szalag-eloeterben-termeszetes-auto-a4.png", baseUrl).toString();
-  const html = `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#17233a"><div style="overflow:hidden;background:#111c34;border-radius:20px;color:white"><img src="${logoUrl}" width="170" alt="Prémium Autósiskola" style="display:block;max-width:calc(100% - 48px);height:auto;margin:28px 24px 20px"><a href="${voucherUrl}" style="display:block;color:white;text-decoration:none"><img src="${cityImageUrl}" width="640" alt="Esti Nyíregyháza, két ezüst Prémium Autósiskola-tanulóautóval és piros masnival" style="display:block;width:100%;height:auto;border:0"><div style="padding:24px 28px 30px;background:#111c34;color:white"><p style="color:#f3c64f;letter-spacing:3px;font-size:12px;font-weight:bold;margin:0 0 10px">PRÉMIUM AUTÓSISKOLA · NYÍREGYHÁZA</p><h1 style="font-size:28px;line-height:1.2;margin:0 0 10px;color:#f3c64f">AJÁNDÉKUTALVÁNY</h1><p style="font-size:14px;color:#d5dbea;line-height:1.7;margin:0 0 16px">Fogadja sok szeretettel ajándékutalványunkat! Értékét a Prémium Autósiskolánál induló járművezető-képzés elméleti vagy gyakorlati díjába számítjuk be.</p><p style="font-size:26px;color:#f3c64f;font-weight:bold;margin:0 0 14px">${amount} Ft</p><p style="font-size:14px;color:#d5dbea;line-height:1.7;margin:0"><strong style="color:white">Névre szóló, nem átruházható utalvány: ${escapeHtml(recipientName)} részére.</strong><br>Felhasználásának feltétele a járművezető-képzésre történő beiratkozás és a képzési szerződés megkötése.<br>Készpénzre nem váltható.<br>A számla kiállítása: <strong style="color:white">${invoiceIssuedAt}</strong> · Felhasználható: <strong style="color:white">${validUntil}</strong>-ig (a számla kiállításától számított egy évig).</p><p style="margin:20px 0 0;padding:13px;border:1px solid #46536b;border-radius:10px;color:#d5dbea">Egyedi utalványkód<br><strong style="font-family:monospace;font-size:17px;color:#f3c64f;letter-spacing:1px">${escapeHtml(order.voucher_code)}</strong></p></div></a></div>${message}<p style="line-height:1.6">A személyre szabott kártyán a két tanulóautó, a piros masni és a nyomtatáshoz szükséges részletek is láthatók.</p><p><a href="${voucherUrl}" style="display:inline-block;background:#eab534;color:#111c34;padding:14px 22px;border-radius:10px;font-weight:bold;text-decoration:none">Ajándékkártya megnyitása és nyomtatása</a></p><p style="font-size:12px;color:#667085">Rendelési azonosító: ${escapeHtml(order.order_number)}</p></div>`;
-
   try {
+    if (!order.invoice_file_path) {
+      return { sent: false, configured: true, message: "Az utalvány aktív, de a számlafájl nem érhető el csatoláshoz." };
+    }
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.premiumautosiskola.hu";
+    const voucherUrl = new URL(`/ajandekutalvany/kartya/${encodeURIComponent(order.voucher_code)}`, baseUrl).toString();
+    const recipientName = order.recipient_name || order.billing_name || order.purchaser_name;
+    const invoiceIssuedAt = formatGiftVoucherDate(order.invoice_issued_at);
+    const validUntil = formatGiftVoucherDate(order.valid_until);
+    const amount = new Intl.NumberFormat("hu-HU").format(order.amount_huf);
+    const note = order.gift_message
+      ? `<blockquote style="margin:20px 0;padding:14px 18px;border-left:3px solid #e9bd50;background:#f8f5eb;color:#17233a">${escapeHtml(order.gift_message)}</blockquote>`
+      : "";
+    const html = `<div style="max-width:680px;margin:0 auto;padding:24px;font-family:Arial,sans-serif;color:#14213a;background:#fff"><div style="padding:24px 28px;border-radius:18px 18px 0 0;background:#07142b;color:#fff"><img src="${new URL("/print/brand/premiumautosiskola-logo-gold-gradient-transparent-master-preview.png", baseUrl)}" width="185" alt="Prémium Autósiskola" style="display:block;width:185px;max-width:100%;height:auto"><p style="margin:22px 0 8px;color:#e9bd50;font-size:12px;font-weight:bold;letter-spacing:2px">PRÉMIUM AUTÓSISKOLA · NYÍREGYHÁZA</p><h1 style="margin:0;color:#e9bd50;font-family:Georgia,serif;font-size:28px;line-height:1.2">Elkészült az ajándékutalvány</h1></div><div style="padding:24px 28px;border:1px solid #e8e2d3;border-top:0;border-radius:0 0 18px 18px"><p style="font-size:16px;line-height:1.7">Köszönjük a bizalmát! Az ajándékutalvány elkészült, és a nyomtatásra kész, A4-es PDF-et csatoltuk ehhez az e-mailhez.</p><p style="line-height:1.8"><strong>Utalvány értéke:</strong> ${amount} Ft<br><strong>Megajándékozott:</strong> ${escapeHtml(recipientName)}<br><strong>Utalványkód:</strong> ${escapeHtml(order.voucher_code)}<br><strong>Kiállítás:</strong> ${invoiceIssuedAt}<br><strong>Felhasználható:</strong> ${validUntil}-ig</p>${note}<p style="line-height:1.7">A csatolmányok között az utalvány mellett megtalálja a rendeléshez tartozó számla PDF-másolatát is. Az utalvány névre szóló, nem átruházható, a számla dátumától számított egy évig használható fel; a képzésre történő beiratkozáskor külön képzési szerződés szükséges.</p><p style="margin:26px 0"><a href="${voucherUrl}" style="display:inline-block;padding:14px 22px;border-radius:10px;background:#e9bd50;color:#07142b;font-weight:bold;text-decoration:none">Utalvány megnyitása és nyomtatása</a></p><p style="font-size:13px;line-height:1.6;color:#667085">Ha kérdése van, válaszoljon erre a levélre, vagy keressen minket a +36 30 235 2597 telefonszámon.</p><p style="margin-bottom:0;font-size:12px;color:#8a93a3">Rendelési azonosító: ${escapeHtml(order.order_number)} · Prémium Autósiskola, Nyíregyháza</p></div></div>`;
+
+    const adminClient = createAdminClient();
+    const { data: invoiceFile, error: invoiceError } = await adminClient.storage.from(invoiceBucket).download(order.invoice_file_path);
+    if (invoiceError || !invoiceFile) {
+      return { sent: false, configured: true, message: "Az utalvány aktív, de a feltöltött számlát nem sikerült beolvasni. Ellenőrizd a tárhely-hozzáférést, majd küldd újra." };
+    }
+    const invoiceBytes = Buffer.from(await invoiceFile.arrayBuffer());
+    if (invoiceBytes.length >= 3_000_000) {
+      return { sent: false, configured: true, message: "Az utalvány aktív, de a számla PDF-je eléri a Microsoft 365 közvetlen csatolási mérethatárát. Tömörítsd 3 MB alá, töltsd fel újra, majd küldd el ismét." };
+    }
+    const voucherPdf = await generateGiftVoucherPdf({
+      recipientName,
+      amountHuf: order.amount_huf,
+      voucherCode: order.voucher_code,
+      giftMessage: order.gift_message,
+    }, baseUrl);
+    if (voucherPdf.length >= 3_000_000) {
+      return { sent: false, configured: true, message: "Az utalvány PDF-je túl nagy lett a közvetlen csatoláshoz. A kártyát nem küldtem el; ellenőrizd a sablont, majd próbáld újra." };
+    }
+
     const tokenResponse = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(tenantId)}/oauth2/v2.0/token`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -191,6 +216,20 @@ async function sendVoucherEmail(order: VoucherOrder) {
           body: { contentType: "HTML", content: html },
           toRecipients: [{ emailAddress: { address: order.purchaser_email } }],
           replyTo: [{ emailAddress: { address: "info@premiumautosiskola.hu" } }],
+          attachments: [
+            {
+              "@odata.type": "#microsoft.graph.fileAttachment",
+              name: sanitizePdfFilename("Premium-Autosiskola-ajandekutalvany-" + order.voucher_code) + ".pdf",
+              contentType: "application/pdf",
+              contentBytes: voucherPdf.toString("base64"),
+            },
+            {
+              "@odata.type": "#microsoft.graph.fileAttachment",
+              name: order.invoice_file_name || "szamla.pdf",
+              contentType: "application/pdf",
+              contentBytes: invoiceBytes.toString("base64"),
+            },
+          ],
         },
         saveToSentItems: true,
       }),
@@ -228,7 +267,7 @@ export async function issueVoucherInvoiceAndActivate(id: string, invoiceIssuedAt
   const orderId = id;
   const { supabase } = await requireAdmin();
   const { data: row, error: loadError } = await supabase.from("gift_voucher_orders")
-    .select("id,order_number,voucher_code,amount_huf,purchaser_name,purchaser_email,billing_name,recipient_name,gift_message,payment_status,voucher_status,invoice_issued_at,invoice_file_path")
+    .select("id,order_number,voucher_code,amount_huf,purchaser_name,purchaser_email,billing_name,recipient_name,gift_message,payment_status,voucher_status,invoice_issued_at,invoice_file_path,invoice_file_name")
     .eq("id", orderId).maybeSingle();
   if (loadError || !row) return { ok: false, message: "A rendelés nem található." };
   if (row.payment_status !== "paid") return { ok: false, message: "A számlát és az utalványt csak a befizetés rögzítése után aktiváld." };
@@ -256,7 +295,7 @@ export async function resendVoucherEmail(id: string) {
   const orderId = id;
   const { supabase } = await requireAdmin();
   const { data: row, error } = await supabase.from("gift_voucher_orders")
-    .select("id,order_number,voucher_code,amount_huf,purchaser_name,purchaser_email,billing_name,recipient_name,gift_message,payment_status,invoice_issued_at,valid_until,invoice_file_path")
+    .select("id,order_number,voucher_code,amount_huf,purchaser_name,purchaser_email,billing_name,recipient_name,gift_message,payment_status,invoice_issued_at,valid_until,invoice_file_path,invoice_file_name")
     .eq("id", orderId).eq("payment_status", "paid").eq("voucher_status", "active").maybeSingle();
   if (error || !row || !row.invoice_issued_at) return { ok: false, message: "Ehhez a rendeléshez nincs rögzítve számlakiállítási dátum." };
   if (!row.invoice_file_path) return { ok: false, message: "Az e-mail újraküldéséhez előbb töltsd fel a számla PDF-fájlját." };
