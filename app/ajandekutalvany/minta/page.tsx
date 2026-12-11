@@ -25,9 +25,7 @@ export default function VoucherCardSamplePage() {
       recipientName="Minta Anna"
       amountHuf={50000}
       voucherCode="PA-MINTA-2026-001"
-      invoiceIssuedAt="2026-12-04"
-      validUntil="2027-12-04"
-      giftMessage="Sok sikert kívánunk a járművezetői képzéshez!"
+      giftMessage="Sok sikert kívánunk a jogosítvány megszerzéséhez!"
       sample
     />
     <p className="mx-auto mt-4 max-w-3xl text-center text-xs text-slate-500 print:hidden">Mintaadatok: 50 000 Ft · kiállítás: 2026. december 4. · lejárat: 2027. december 4. A mintaazonosító nem szerepel az utalványok nyilvántartásában.</p>

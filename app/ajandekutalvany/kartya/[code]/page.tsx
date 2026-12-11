@@ -27,7 +27,7 @@ export default async function VoucherCardPage({ params }: { params: Promise<{ co
 
   return <main className="min-h-screen bg-slate-100 px-4 py-10 text-slate-900 print:bg-white print:p-0">
     <div className="mx-auto mb-5 flex max-w-3xl justify-end print:hidden"><PrintButton /></div>
-    <VoucherCardView recipientName={recipientName} amountHuf={order.amount_huf} voucherCode={order.voucher_code} validUntil={validUntil} invoiceIssuedAt={invoiceIssuedAt} giftMessage={order.gift_message} expired={expired} />
+    <VoucherCardView recipientName={recipientName} amountHuf={order.amount_huf} voucherCode={order.voucher_code} giftMessage={order.gift_message} expired={expired} />
     <p className="mx-auto mt-4 max-w-3xl text-center text-xs text-slate-500 print:hidden">Az utalványkódot kezeld bizalmasan. Ez a kártya aktív, kifizetett utalványhoz tartozik.</p>
   </main>;
 }

@@ -369,53 +369,263 @@
 
 @page gift-voucher {
   size: A4 landscape;
-  margin: 5mm;
+  margin: 0;
 }
+
+.gift-voucher-print-page {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1100px;
+  aspect-ratio: 841.89 / 595.276;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 1.1cqw;
+  background: #07142b;
+  color: #fff8e9;
+  box-shadow: 0 22px 65px rgba(7, 20, 43, .22);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.gift-voucher-background {
+  position: absolute !important;
+  z-index: 0 !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: fill !important;
+}
+
+.gift-voucher-frame {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  border: .11cqw solid rgba(233, 189, 80, .84);
+  border-radius: 1.05cqw;
+}
+
+.gift-voucher-frame-outer { inset: 1.68% 1.19% 1.68%; }
+.gift-voucher-frame-inner {
+  inset: 2.52% 1.78% 2.52%;
+  border-width: .055cqw;
+  border-color: rgba(233, 189, 80, .3);
+  border-radius: .82cqw;
+}
+
+.gift-voucher-roof-logo {
+  position: absolute !important;
+  z-index: 2 !important;
+  height: 2.69% !important;
+  object-fit: contain !important;
+}
+
+.gift-voucher-roof-logo-left {
+  top: 60.72% !important;
+  left: 20.67% !important;
+  width: 7.01% !important;
+}
+
+.gift-voucher-roof-logo-right {
+  top: 61.88% !important;
+  left: 74.59% !important;
+  width: 7.13% !important;
+}
+
+.gift-voucher-panel {
+  position: absolute;
+  z-index: 3;
+  top: 4.92%;
+  left: 3.325%;
+  width: 49.65%;
+  height: 54.76%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: .125cqw solid #e9bd50;
+  border-radius: 1.78cqw;
+  background: rgba(7, 20, 43, .68);
+}
+
+.gift-voucher-school-logo {
+  position: absolute !important;
+  top: 2.45% !important;
+  left: 5.5% !important;
+  width: 34.7% !important;
+  height: 13.5% !important;
+  object-fit: contain !important;
+  object-position: left center !important;
+}
+
+.gift-voucher-panel-rule,
+.gift-voucher-amount-rule {
+  position: absolute;
+  left: 5.5%;
+  width: 88.9%;
+  height: .09cqw;
+  background: #e9bd50;
+}
+
+.gift-voucher-panel-rule { top: 19.6%; opacity: .9; }
+.gift-voucher-amount-rule { top: 66.5%; opacity: .65; }
+
+.gift-voucher-title,
+.gift-voucher-subtitle,
+.gift-voucher-label,
+.gift-voucher-amount,
+.gift-voucher-recipient,
+.gift-voucher-message,
+.gift-voucher-code,
+.gift-voucher-expired {
+  position: absolute;
+  left: 5.5%;
+  right: 5.5%;
+  margin: 0;
+}
+
+.gift-voucher-title {
+  top: 24.9%;
+  color: #e9bd50;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(7px, 2.97cqw, 33px);
+  font-weight: 700;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+.gift-voucher-subtitle {
+  top: 34.8%;
+  color: #fff8e9;
+  font-family: Verdana, Arial, sans-serif;
+  font-size: clamp(7px, 1.21cqw, 14px);
+  line-height: 1.2;
+}
+
+.gift-voucher-label {
+  color: #e9bd50;
+  font-family: Verdana, Arial, sans-serif;
+  font-size: clamp(6px, .86cqw, 10px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.gift-voucher-amount-label { top: 47.8%; }
+
+.gift-voucher-amount {
+  top: 53.8%;
+  color: #fff8e9;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(11px, 3.45cqw, 39px);
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.gift-voucher-recipient-label { top: 70.7%; }
+
+.gift-voucher-recipient {
+  top: 77.1%;
+  overflow: hidden;
+  color: #fff8e9;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(9px, 1.9cqw, 23px);
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gift-voucher-message {
+  top: 83.3%;
+  overflow: hidden;
+  color: #e8e7e1;
+  font-family: Verdana, Arial, sans-serif;
+  font-size: clamp(6px, 1.02cqw, 12px);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gift-voucher-code-label { top: 89.9%; }
+
+.gift-voucher-code {
+  top: 94.2%;
+  overflow: hidden;
+  color: #fff8e9;
+  font-family: Verdana, Arial, sans-serif;
+  font-size: clamp(7px, 1.15cqw, 13px);
+  font-weight: 700;
+  letter-spacing: .03cqw;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gift-voucher-expired {
+  top: 4%;
+  right: 5.5%;
+  left: auto;
+  width: max-content;
+  padding: .5% 1.5%;
+  border: .08cqw solid rgba(255, 115, 115, .65);
+  border-radius: 999px;
+  background: rgba(113, 24, 35, .76);
+  color: #ffe4e4;
+  font-family: Verdana, Arial, sans-serif;
+  font-size: clamp(5px, .62cqw, 8px);
+  font-weight: 700;
+  letter-spacing: .08cqw;
+}
+
+.gift-voucher-footer {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  height: 7.9%;
+  align-content: center;
+  gap: .42%;
+  box-sizing: border-box;
+  padding: .55% 1.5% .35%;
+  border-top: .12cqw solid #e9bd50;
+  background: rgba(7, 20, 43, .92);
+  color: #fff8e9;
+  font-family: Verdana, Arial, sans-serif;
+  font-size: clamp(6px, .83cqw, 10px);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.gift-voucher-footer p { margin: 0; }
 
 @media print {
   @page { size: A4; margin: 0; }
   .gift-voucher-print-page {
     page: gift-voucher;
-    display: flex !important;
-    flex-direction: column !important;
-    width: 287mm !important;
-    height: 200mm !important;
-    min-height: 200mm !important;
+    width: 297mm !important;
+    height: 210mm !important;
     max-width: none !important;
-    margin: 0 auto !important;
-    padding: 9mm !important;
-    box-sizing: border-box;
+    margin: 0 !important;
+    aspect-ratio: auto !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     overflow: hidden !important;
-    border-radius: 6mm !important;
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+  .gift-voucher-background {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: fill !important;
+  }
+  .gift-voucher-frame,
+  .gift-voucher-panel,
+  .gift-voucher-footer {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .gift-voucher-primary { flex: 1 1 auto !important; }
-  .gift-voucher-overlay {
-    background: linear-gradient(90deg, rgba(5, 15, 34, .74) 0%, rgba(5, 15, 34, .4) 55%, rgba(5, 15, 34, .1) 100%), linear-gradient(180deg, rgba(5, 15, 34, .02) 0%, rgba(5, 15, 34, .08) 55%, rgba(5, 15, 34, .48) 100%) !important;
-  }
-  .gift-voucher-terms {
-    width: 100% !important;
-    max-width: none !important;
-    flex: 0 0 auto !important;
-    margin: auto 0 0 !important;
-    padding: 4mm 5mm !important;
-    border-radius: 3mm !important;
-    background: rgba(5, 15, 34, .94) !important;
-    font-size: 8.5pt !important;
-    line-height: 1.35 !important;
-  }
-  .gift-voucher-print-page > img {
-    width: 100% !important;
-    height: auto !important;
-    top: 0 !important;
-    right: auto !important;
-    bottom: auto !important;
-    left: 0 !important;
-    object-fit: contain !important;
-    transform: none !important;
-  }
-  .gift-voucher-barcode { display: none !important; }
   body { background: white !important; }
   .no-print, body > div[role="dialog"], aside { display: none !important; }
   .contract-workspace, .contract-grid, .contract-preview-wrap { display: block !important; margin: 0 !important; padding: 0 !important; background: white !important; overflow: visible !important; }
