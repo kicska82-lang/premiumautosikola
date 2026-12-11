@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import path from "node:path";
 import sharp from "sharp";
+// Keep this import static so the serverless bundler includes Next's bundled font parser.
+// @ts-expect-error Next ships the internal fontkit bundle without a public type declaration.
+import fontkitModule from "next/dist/compiled/@next/font/dist/fontkit/index.js";
 
 export type GiftVoucherPdfInput = {
   recipientName: string;
@@ -15,8 +17,6 @@ const cardWidth = 1800;
 const cardHeight = 1273;
 const pdfPageWidth = 841.89;
 const pdfPageHeight = 595.276;
-const fontkitRequire = createRequire(path.join(process.cwd(), "package.json"));
-
 type VoucherFont = {
   unitsPerEm: number;
   glyphForCodePoint: (codePoint: number) => { id: number };
@@ -29,7 +29,7 @@ type VoucherFont = {
 type VoucherFontSet = { latin: VoucherFont; latinExt: VoucherFont };
 type VoucherFontBuffers = { latin: Buffer; latinExt: Buffer };
 
-const fontkit = fontkitRequire("next/dist/compiled/@next/font/dist/fontkit").default as (font: Buffer) => VoucherFont;
+const fontkit = (fontkitModule as { default: (font: Buffer) => VoucherFont }).default;
 
 function drawText(options: {
   x: number;

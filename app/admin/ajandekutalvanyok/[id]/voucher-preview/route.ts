@@ -46,7 +46,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         "X-Content-Type-Options": "nosniff",
       },
     });
-  } catch {
+  } catch (error) {
+    console.error("Gift voucher PDF preview generation failed", error);
     return new NextResponse("Az utalvány előnézetét most nem sikerült elkészíteni. Próbáld újra később.", { status: 500 });
   }
 }
