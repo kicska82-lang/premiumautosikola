@@ -29,7 +29,20 @@ type VoucherFont = {
 type VoucherFontSet = { latin: VoucherFont; latinExt: VoucherFont };
 type VoucherFontBuffers = { latin: Buffer; latinExt: Buffer };
 
-const fontkit = (fontkitModule as { default: (font: Buffer) => VoucherFont }).default;
+function resolveFontkit(moduleValue: unknown): (font: Buffer) => VoucherFont {
+  let candidate = moduleValue;
+  for (let depth = 0; depth < 3; depth += 1) {
+    if (typeof candidate === "function") return candidate as (font: Buffer) => VoucherFont;
+    if (candidate && typeof candidate === "object" && "default" in candidate) {
+      candidate = (candidate as { default: unknown }).default;
+      continue;
+    }
+    break;
+  }
+  throw new Error("A PDF betűkészlet-olvasó nem érhető el.");
+}
+
+const fontkit = resolveFontkit(fontkitModule);
 
 function drawText(options: {
   x: number;
@@ -186,7 +199,7 @@ function createImagePdf(jpeg: Buffer) {
 }
 
 async function loadAsset(url: URL) {
-  const response = await fetch(url, { cache: "force-cache" });
+  const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) throw new Error("Ajándékutalvány-grafika nem érhető el.");
   return Buffer.from(await response.arrayBuffer());
 }
