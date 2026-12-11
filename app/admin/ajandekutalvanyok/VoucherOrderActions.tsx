@@ -49,6 +49,7 @@ export default function VoucherOrderActions({
   const formatDate = (date: string) => new Intl.DateTimeFormat("hu-HU", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
   return <div className="space-y-2">
+    <a className="block w-full rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-center text-sm font-bold text-amber-950 hover:bg-amber-100" href={`/admin/ajandekutalvanyok/${id}/order-email-preview`} target="_blank" rel="noreferrer">Rendelési visszaigazolás előnézete · küldés nélkül</a>
     {paymentStatus === "pending" && <button disabled={pending} onClick={() => act(markVoucherPaymentReceived)} className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-60">{pending ? "Feldolgozás…" : "Befizetés megérkezett"}</button>}
 
     {paymentStatus === "paid" && !invoiceIssuedAt && <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3">

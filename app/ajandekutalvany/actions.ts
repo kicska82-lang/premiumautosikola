@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { buildGiftVoucherOrderConfirmationHtml, giftVoucherOrderEmailSubject } from "@/lib/gift-voucher-email";
 
 export type GiftVoucherFormState = {
   error?: string;
@@ -53,19 +54,17 @@ async function sendOrderConfirmationEmail(input: {
     const token = await tokenResponse.json() as { access_token?: string };
     if (!token.access_token) return false;
 
-    const amount = new Intl.NumberFormat("hu-HU").format(input.amountHuf);
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.premiumautosiskola.hu";
-    const termsUrl = new URL("/ajandekutalvany/feltetelek", baseUrl).toString();
-    const withdrawalUrl = new URL("/ajandekutalvany/elallas", baseUrl).toString();
+    const emailHtml = buildGiftVoucherOrderConfirmationHtml(input, baseUrl);
     const response = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(from)}/sendMail`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token.access_token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         message: {
-          subject: `Ajándékutalvány-rendelés visszaigazolása – ${input.orderNumber}`,
+          subject: giftVoucherOrderEmailSubject(input.orderNumber),
           body: {
-            contentType: "Text",
-            content: `Kedves ${input.purchaserName}!\n\nRögzítettük az ajándékutalvány-rendelésedet.\n\nRendelési azonosító: ${input.orderNumber}\nUtalvány értéke: ${amount} Ft\nKedvezményezett: Prémium Autósiskola\nBankszámlaszám: 10410400-00000190-33608936\nKözlemény: ${input.orderNumber}\n\nFontos: ez a megrendelés kizárólag az ajándékutalvány megvásárlására vonatkozik. A megajándékozott ettől még nem iratkozik be járművezetői képzésre, és képzési szerződés sem jön létre; a képzésre külön kell jelentkeznie, és annak feltételeiről külön képzési szerződés készül.\n\nA befizetés ellenőrzése és a számla kiállítása után aktiváljuk, majd erre az e-mail-címre küldjük a nyomtatható ajándékkártyát. Az utalvány a számla kiállításától számított 1 évig, a megnevezett személy részére használható fel; nem átruházható és készpénzre nem váltható. A kötelező jogszabályi fogyasztói jogok fennmaradnak.\n\nVásárlási feltételek: ${termsUrl}\nElállás a szerződéstől: ${withdrawalUrl}\n\nKérdés esetén: info@premiumautosiskola.hu, +36 20 313 7137\n\nPrémium Autósiskola`,
+            contentType: "HTML",
+            content: emailHtml,
           },
           toRecipients: [{ emailAddress: { address: input.purchaserEmail } }],
           replyTo: [{ emailAddress: { address: "info@premiumautosiskola.hu" } }],
