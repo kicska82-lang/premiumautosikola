@@ -6,6 +6,7 @@ import Footer from "@/app/components/Footer";
 import Header from "@/app/components/Header";
 import { getPublicContent } from "@/lib/content";
 import { localImageSrc } from "@/lib/images";
+import { isInstructorImagePath } from "@/lib/instructor-images";
 
 const weekDays = ["Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek", "Szombat", "Vasárnap"];
 
@@ -25,7 +26,7 @@ export default async function InstructorPage({ params }: { params: Promise<{ id:
         <div className="mt-8 grid gap-10 lg:grid-cols-[360px_1fr]">
           <aside>
             <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-amber-400/30 bg-slate-900">
-              <Image src={localImageSrc(instructor.image, "/images/torok_tibor.jpg")} alt={instructor.name} fill sizes="(max-width: 1024px) 100vw, 360px" className="object-cover" />
+              <Image src={localImageSrc(instructor.image, "/images/torok_tibor.jpg")} alt={instructor.name} fill sizes="(max-width: 1024px) 100vw, 360px" className={isInstructorImagePath(instructor.image) ? "object-contain" : "object-cover"} />
             </div>
             <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-5">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">Oktatott kategóriák</p>

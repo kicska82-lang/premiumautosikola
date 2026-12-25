@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { localImageSrc } from "@/lib/images";
+import { isInstructorImagePath } from "@/lib/instructor-images";
 import type { Instructor } from "@/types/content";
 import InstructorCalendar from "./InstructorCalendar";
 
@@ -39,14 +40,14 @@ export default function Instructors({ instructors }: { instructors: Instructor[]
               className="group flex w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#1d2a49] transition duration-300 hover:-translate-y-1 hover:border-amber-400 hover:shadow-xl hover:shadow-amber-500/15"
             >
 
-              <div className="relative h-48 overflow-hidden bg-gray-800">
+              <div className={`relative overflow-hidden bg-gray-800 ${isInstructorImagePath(item.image) ? "aspect-[4/5]" : "h-48"}`}>
 
                 <Image
                   src={localImageSrc(item.image, "/images/torok_tibor.jpg")}
                   alt={item.name}
                   fill
                   sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 25vw"
-                  className="object-cover transition duration-500 group-hover:scale-110"
+                  className={`transition duration-500 ${isInstructorImagePath(item.image) ? "object-contain" : "object-cover group-hover:scale-110"}`}
                 />
 
               </div>
