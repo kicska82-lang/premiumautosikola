@@ -13,6 +13,7 @@ const schema = z.object({
   contractId: z.string().uuid().optional(),
   instructorId: z.string().uuid().optional(),
   isTestAccount: z.boolean().default(false),
+  bookingPlan: z.enum(["standard", "intensive"]).default("standard"),
 });
 
 function temporaryPassword() {
@@ -74,6 +75,7 @@ export async function createMobileAccount(raw: z.input<typeof schema>) {
       student_category: studentCategory,
       is_test_account: input.role === "student" && input.isTestAccount,
       premium_active: input.role === "student",
+      booking_plan: input.role === "student" ? input.bookingPlan : "standard",
     });
     if (profileError) throw new Error(`A mobilprofil mentése nem sikerült: ${profileError.message}`);
 
@@ -188,4 +190,15 @@ export async function provisionMissingInstructorAccounts() {
 
   revalidatePath("/admin/mobilapp");
   return { credentials, skipped, failures };
+}
+
+
+export async function setMobileBookingPlan(userId: string, plan: "standard" | "intensive") {
+  const { supabase } = await requireAdmin();
+  const id = z.string().uuid().parse(userId);
+  const validPlan = z.enum(["standard", "intensive"]).parse(plan);
+  const { error } = await supabase.rpc("booking_set_plan", { p_student: id, p_plan: validPlan });
+  if (error) return { error: error.message, plan: validPlan };
+  revalidatePath("/admin/mobilapp");
+  return { error: null, plan: validPlan };
 }

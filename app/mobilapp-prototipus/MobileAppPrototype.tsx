@@ -73,7 +73,7 @@ export default function MobileAppPrototype({ initialTab = "home", portalMode = f
           <h1 className="mt-5 text-5xl font-black leading-[1.05] text-[#0d1730]">A jogosítványod<br /><span className="text-[#c8921c]">a zsebedben.</span></h1>
           <p className="mt-6 text-lg leading-8 text-slate-600">A tanulói alkalmazás nyilvános kezdőképernyője. Személyes órákhoz, útvonalakhoz és oktatói visszajelzésekhez jelentkezz be a vezetési kartonba.</p>
           <div className="mt-9 space-y-4">
-            {(portalMode ? ["Digitális vezetési karton", "Interaktív forgalmi helyzetek", "Vizsgaútvonalak", "Személyes fejlődési statisztika"] : ["Időpontfoglalás oktatóhoz", "Digitális vezetési karton", "Interaktív forgalmi helyzetek", "Személyes fejlődési statisztika"]).map((item) => (
+            {(portalMode ? ["Vezetési időpontfoglalás", "Digitális vezetési karton", "Interaktív forgalmi helyzetek", "Vizsgaútvonalak", "Személyes fejlődési statisztika"] : ["Időpontfoglalás oktatóhoz", "Digitális vezetési karton", "Interaktív forgalmi helyzetek", "Személyes fejlődési statisztika"]).map((item) => (
               <div key={item} className="flex items-center gap-3 font-bold text-slate-700"><span className="grid h-7 w-7 place-items-center rounded-full bg-[#0d1730] text-[#eebd42]"><Check className="h-4 w-4" /></span>{item}</div>
             ))}
           </div>
@@ -84,8 +84,7 @@ export default function MobileAppPrototype({ initialTab = "home", portalMode = f
             <AppHeader tab={tab} onBack={() => setTab("home")} onProfile={() => setTab("profile")} />
             <div className="flex-1 overflow-y-auto px-5 pb-28 pt-5">
               {tab === "home" && <HomeScreen onNavigate={setTab} portalMode={portalMode} />}
-              {tab === "calendar" && <CalendarScreen onNavigate={setTab} />}
-              {tab === "log" && <MobileDriveLog allowDemo={!portalMode} />}
+              {(tab === "log" || tab === "calendar") && <MobileDriveLog allowDemo={!portalMode && tab === "log"} bookingOnly={tab === "calendar"} onOpenBooking={() => setTab("calendar")} />}
               {tab === "practice" && <PracticeScreen />}
               {tab === "routes" && <RoutesScreen />}
               {tab === "profile" && <ProfileScreen onNavigate={setTab} />}
@@ -113,23 +112,15 @@ function HomeScreen({ onNavigate, portalMode = false }: { onNavigate: (tab: Tab)
     </div>
     <h3 className="mt-7 text-lg font-black">Tanulást segítő funkciók</h3>
     <div className="mt-3 grid grid-cols-2 gap-3">
+      <QuickAction icon={CalendarDays} title="Időpontfoglalás" text="Vezetés egyeztetése" onClick={() => onNavigate("calendar")} />
       {portalMode
         ? <a href="/dokumentumok/kresz-gyorssegedlet" className="rounded-[24px] border border-slate-200 bg-white p-4 text-left shadow-sm"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-amber-100 text-amber-800"><BookOpenCheck className="h-6 w-6" /></span><span className="mt-3 block text-sm font-black">KRESZ gyorssegédlet</span><span className="mt-1 block text-xs text-slate-500">Kiegészítő tananyag</span></a>
-        : <QuickAction icon={CalendarDays} title="Időpontok" text="Saját időpontok" onClick={() => onNavigate("calendar")} />}
+        : null}
       <QuickAction icon={CarFront} title="Forgalmi helyzetek" text="Interaktív gyakorlás" onClick={() => onNavigate("practice")} />
       <QuickAction icon={MapPinned} title="Vizsgaútvonalak" text="Nyíregyházi útvonalak" onClick={() => onNavigate("routes")} />
       <QuickAction icon={CircleUserRound} title="Profil" text="Belépés a kartonban" onClick={() => onNavigate("profile")} />
     </div>
     <div className="mt-6 flex gap-3 rounded-[22px] border border-blue-200 bg-blue-50 p-4 text-blue-950"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" /><p className="text-xs leading-5"><strong>Adatvédelem.</strong> Bejelentkezés nélkül nem jelenítünk meg személyes tanulói adatot.</p></div>
-  </div>;
-}
-
-function CalendarScreen({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
-  return <div className="rounded-[26px] bg-white p-5 shadow-sm">
-    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-100 text-amber-800"><CalendarDays className="h-6 w-6" /></span>
-    <h2 className="mt-4 text-xl font-black">Időpontok</h2>
-    <p className="mt-2 text-sm leading-6 text-slate-600">Itt jelennek majd meg a saját vezetési időpontjaid. Mintaidőpontokat nem mutatunk, hogy ne keveredjenek össze a valódi adataiddal.</p>
-    <button onClick={() => onNavigate("log")} className="mt-5 w-full rounded-2xl bg-[#101b35] px-4 py-3.5 text-sm font-black text-white">Belépés a vezetési kartonba</button>
   </div>;
 }
 
@@ -387,5 +378,5 @@ function QuickAction({ icon: Icon, title, text, onClick }: { icon: typeof Clock3
 
 function BottomNav({ active, onChange, portalMode = false }: { active: Tab; onChange: (tab: Tab) => void; portalMode?: boolean }) {
   const items = [{ id: "home" as const, icon: Home, label: "Kezdőlap" }, { id: "calendar" as const, icon: CalendarDays, label: "Időpontok" }, { id: "routes" as const, icon: MapPinned, label: "Útvonalak" }, { id: "practice" as const, icon: Play, label: "Gyakorlás" }, { id: "log" as const, icon: BookOpenCheck, label: "Karton" }];
-  return <nav className={`absolute inset-x-0 bottom-0 z-30 grid ${portalMode ? "grid-cols-4" : "grid-cols-5"} border-t border-[#cbd6e8] bg-[#f5f8fd]/95 px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl`}>{items.filter((item) => !portalMode || item.id !== "calendar").map(({ id, icon: Icon, label }) => <button key={id} onClick={() => onChange(id)} className={`flex flex-col items-center gap-1 text-[9px] font-bold ${active === id ? "text-[#9f6e08]" : "text-slate-400"}`}><span className={`grid h-9 w-10 place-items-center rounded-xl ${active === id ? "bg-[#dce6f5] text-[#13213f]" : ""}`}><Icon className="h-5 w-5" /></span>{label}</button>)}</nav>;
+  return <nav aria-label={portalMode ? "Tanulói felület menü" : "Alkalmazás menü"} className="absolute inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#cbd6e8] bg-[#f5f8fd]/95 px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">{items.map(({ id, icon: Icon, label }) => <button key={id} onClick={() => onChange(id)} className={`flex flex-col items-center gap-1 text-[9px] font-bold ${active === id ? "text-[#9f6e08]" : "text-slate-400"}`}><span className={`grid h-9 w-10 place-items-center rounded-xl ${active === id ? "bg-[#dce6f5] text-[#13213f]" : ""}`}><Icon className="h-5 w-5" /></span>{label}</button>)}</nav>;
 }

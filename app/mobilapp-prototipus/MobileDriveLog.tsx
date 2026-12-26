@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getMobileCloud, isMobileCloudConfigured, type DrivingLessonRow, type MobileProfile, type MobileStudent } from "@/lib/mobile-drive-cloud";
 import LeafletRouteMap from "./LeafletRouteMap";
+import LessonBooking from "./LessonBooking";
 import { type GpsPoint, type SavedDrive, useDriveTracker } from "./useDriveTracker";
 
 const lessonTypes = [
@@ -47,7 +48,7 @@ function formatDate(date: string) {
   return new Intl.DateTimeFormat("hu-HU", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(date));
 }
 
-export default function MobileDriveLog({ allowDemo = true }: { allowDemo?: boolean } = {}) {
+export default function MobileDriveLog({ allowDemo = true, bookingOnly = false, onOpenBooking }: { allowDemo?: boolean; bookingOnly?: boolean; onOpenBooking?: () => void } = {}) {
   const clientRef = useRef<ReturnType<typeof getMobileCloud> | null>(null);
   const activeUserId = useRef<string | null>(null);
   const tracker = useDriveTracker();
@@ -233,9 +234,9 @@ export default function MobileDriveLog({ allowDemo = true }: { allowDemo?: boole
   const reviewDrives = cloudDrives.filter((drive) => drive.studentUserId === reviewStudentId);
 
   if (!currentRole) return <section className="mt-4 rounded-[26px] bg-white p-5 shadow-sm sm:p-6">
-    <p className="text-xs font-black uppercase tracking-[0.18em] text-amber-700">Digitális vezetési karton</p>
-    <h2 className="mt-2 text-2xl font-black">Belépés az órákhoz</h2>
-    <p className="mt-2 text-sm leading-6 text-slate-500">Az oktató rögzíti a vezetési órát. A tanuló belépés után visszanézheti az óráit, az adatokat és a térképen az útvonalat.</p>
+    <p className="text-xs font-black uppercase tracking-[0.18em] text-amber-700">{bookingOnly ? "Vezetési időpontfoglaló" : "Digitális vezetési karton"}</p>
+    <h2 className="mt-2 text-2xl font-black">{bookingOnly ? "Belépés az időpontokhoz" : "Belépés az órákhoz"}</h2>
+    <p className="mt-2 text-sm leading-6 text-slate-500">{bookingOnly ? "Kérj vezetési időpontot a hozzád rendelt oktatótól, vagy tekintsd meg a jóváhagyott foglalásaidat." : "Az oktató rögzíti a vezetési órát. A tanuló belépés után visszanézheti az óráit, az adatokat és a térképen az útvonalat."}</p>
     <form onSubmit={signIn} className="mt-5 space-y-3">
       <label className="block text-xs font-black text-slate-500">Felhasználónév<input type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 w-full rounded-2xl border border-slate-200 p-3.5 text-sm font-bold outline-none focus:border-amber-400" /></label>
       <label className="block text-xs font-black text-slate-500">Jelszó<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-2xl border border-slate-200 p-3.5 text-sm font-bold outline-none focus:border-amber-400" /></label>
@@ -259,7 +260,11 @@ export default function MobileDriveLog({ allowDemo = true }: { allowDemo?: boole
     {isDemo && <div className="mb-4 grid grid-cols-2 rounded-2xl bg-slate-200 p-1 text-xs font-black"><button onClick={() => setDemoRole("instructor")} className={`rounded-xl px-3 py-2.5 ${currentRole === "instructor" ? "bg-[#101b35] text-white" : "text-slate-500"}`}>Oktatói próba</button><button onClick={() => setDemoRole("student")} className={`rounded-xl px-3 py-2.5 ${currentRole === "student" ? "bg-[#101b35] text-white" : "text-slate-500"}`}>Tanulói próba</button></div>}
     {message && <p role="status" className="mb-4 rounded-2xl bg-amber-50 p-3 text-xs font-bold leading-5 text-amber-950">{message}</p>}
 
-    {currentRole === "instructor" && <>
+    {bookingOnly && !isDemo && profile && (profile.role === "instructor" || profile.premium_active) && (view === "setup" || profile.role === "student" ? <LessonBooking key={profile.user_id} profile={profile} /> : <p className="rounded-2xl bg-amber-50 p-4 text-sm">Vezetési óra rögzítése folyamatban. Folytasd a Vezetési karton fülön, majd térj vissza a foglalóhoz.</p>)}
+    {bookingOnly && currentRole === "student" && !profile?.premium_active && <p className="rounded-2xl bg-amber-50 p-4 text-sm">A tanulói hozzáférés jelenleg szünetel. Kérjük, keresd az autósiskolát.</p>}
+    {!bookingOnly && !isDemo && profile && onOpenBooking && (currentRole === "instructor" ? view === "setup" : profile.premium_active && !selectedDrive) && <button onClick={onOpenBooking} className="mb-4 flex w-full items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-left text-sm font-black text-[#101b35]"><span>{currentRole === "instructor" ? "Vezetési naptár és jóváhagyások" : "Vezetési időpont foglalása"}</span><span aria-hidden="true">→</span></button>}
+
+    {!bookingOnly && currentRole === "instructor" && <>
       {view === "tracking" ? <div className="overflow-hidden rounded-[28px] bg-[#101b35] text-white shadow-xl">
         <div className="relative h-64"><LeafletRouteMap points={tracker.points} follow /><span className="absolute left-3 top-3 z-[400] rounded-full bg-red-600 px-3 py-2 text-[10px] font-black text-white">{tracker.demoMode ? "SZIMULÁLT ÚTVONAL" : "ÚTVONALRÖGZÍTÉS"}</span></div>
         <div className="grid grid-cols-3 divide-x divide-white/10 p-4 text-center"><div><p className="text-xl font-black">{String(Math.floor(tracker.elapsedSeconds / 60)).padStart(2, "0")}:{String(tracker.elapsedSeconds % 60).padStart(2, "0")}</p><p className="text-[9px] text-slate-400">eltelt idő</p></div><div><p className="text-xl font-black">{tracker.distanceKm.toFixed(1)}</p><p className="text-[9px] text-slate-400">GPS km</p></div><div><p className="text-xl font-black">{tracker.points.length}</p><p className="text-[9px] text-slate-400">GPS-pont</p></div></div>
@@ -298,7 +303,7 @@ export default function MobileDriveLog({ allowDemo = true }: { allowDemo?: boole
       </div>}
     </>}
 
-    {currentRole === "student" && <>
+    {!bookingOnly && currentRole === "student" && <>
       {(!isDemo && profile && !profile.premium_active) ? <div className="rounded-[26px] border border-amber-200 bg-amber-50 p-6"><p className="text-xs font-black uppercase tracking-wider text-amber-800">Prémium digitális vezetési karton</p><h2 className="mt-2 text-xl font-black text-slate-900">A tanulói hozzáférés jelenleg szünetel</h2><p className="mt-2 text-sm leading-6 text-slate-700">A tanulói felület a képzés része, külön díj nélkül. Kérjük, keresd az autósiskolát, ha a kartonhozzáférésed még nem aktív.</p></div> : selectedDrive ? <div className="overflow-hidden rounded-[26px] bg-white shadow-sm"><div className="relative h-64"><LeafletRouteMap points={selectedDrive.points} /><span className="absolute left-3 top-3 z-[400] rounded-full bg-white/95 px-3 py-2 text-[10px] font-black shadow">{selectedDrive.simulated ? "TESZTÚTVONAL" : "RÖGZÍTETT ÚTVONAL"}</span></div><div className="p-5"><button onClick={() => setSelectedDriveId(null)} className="text-xs font-black text-slate-500">← Vissza az órákhoz</button><p className="mt-4 text-xs font-black uppercase tracking-wider text-amber-700">{selectedDrive.lessonType}</p><p className="mt-1 text-lg font-black">{formatDate(selectedDrive.startedAt)}</p>{selectedDrive.simulated && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-900">Ez szimulált próbaútvonal, nem valódi GPS-adat.</p>}<div className="mt-4 grid grid-cols-2 gap-2"><Metric value={formatDuration(selectedDrive.durationSeconds)} label="időtartam" /><Metric value={`${selectedDrive.lessonHours} óra`} label="elszámolva" /><Metric value={`${selectedDrive.distanceKm} km`} label="kilométeróra alapján" /><Metric value={`${selectedDrive.gpsDistanceKm.toFixed(1)} km`} label="GPS-táv" /><Metric value={selectedDrive.startKm.toLocaleString("hu-HU")} label="kezdő km" /><Metric value={selectedDrive.endKm.toLocaleString("hu-HU")} label="záró km" /></div>{selectedDrive.notes && <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm leading-5 text-slate-600"><strong>Oktatói visszajelzés:</strong> {selectedDrive.notes}</p>}{selectedDrive.homework && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm leading-5 text-amber-950"><strong>Házi feladat:</strong> {selectedDrive.homework}</p>}</div></div> : <>
         <div className="rounded-[26px] bg-gradient-to-br from-[#111c36] to-[#233251] p-5 text-white"><p className="text-xs font-bold uppercase tracking-wider text-amber-300">Valódi órák · {profile?.student_category ?? "B"} kategória</p><div className="mt-3 flex items-end justify-between"><p className="text-4xl font-black">{realHours}<span className="ml-2 text-sm font-bold text-slate-300">{isB ? "/ 29 óra" : "óra"}</span></p><p className="text-sm font-black text-amber-300">{realDistance}{isB ? " / 580 km" : " km"}</p></div>{isB && <div className="mt-3 h-2 rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-400" style={{ width: `${Math.min(100, realHours / 29 * 100)}%` }} /></div>}<p className="mt-3 text-[10px] leading-4 text-slate-300">{isB ? "A B kategória minimuma 29 vezetési óra és 580 km. A vizsgára bocsátás további feltételeiről az autósiskola tájékoztat." : "A kategóriád előírt óraszámairól és vizsgafeltételeiről az autósiskola tájékoztat."} A szimulált utak nem számítanak bele.</p></div>
         <h3 className="mt-5 text-base font-black">{isB ? "Kötelező óratípusok" : "Rögzített óratípusok"}</h3><div className="mt-3 space-y-3 rounded-[22px] bg-white p-4 shadow-sm">{lessonProgress.map((item) => <div key={item.name}><div className="flex justify-between text-xs"><span className="font-bold">{item.name}</span><strong>{item.done}{isB ? `/${item.minimum}` : " óra"}</strong></div>{isB && <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-amber-400" style={{ width: `${Math.min(100, item.done / item.minimum * 100)}%` }} /></div>}</div>)}</div>
