@@ -121,4 +121,7 @@ export const LOCAL_IMAGE_OPTIONS = [
   "/images/kicska-gabor-muszerfal-v1.jpg",
   "/images/kicska-gabor-opel-belso-v1.jpg",
   "/images/moravcsik-gabor-suzuki-vitara-v1.jpg",
+  "/images/premium-torok-auto-cover.webp",
+  "/images/premium-kicska-auto-cover.webp",
+  "/images/premium-moravcsik-auto-cover.webp",
 ] as const;

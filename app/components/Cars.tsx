@@ -2,6 +2,9 @@ import Image from "next/image";
 import { localImageSrc } from "@/lib/images";
 import type { Car } from "@/types/content";
 import CarGallery from "./CarGallery";
+import Link from "next/link";
+import { Zap } from "lucide-react";
+import { carCoverSrc, isAutomaticTransmission, upcomingEpiq } from "@/lib/car-display";
 
 export default function Cars({ cars }: { cars: Car[] }) {
   return (
@@ -40,7 +43,7 @@ export default function Cars({ cars }: { cars: Car[] }) {
               key={car.id}
               className="group flex w-full max-w-sm flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/5 backdrop-blur transition-all duration-300 hover:-translate-y-2 hover:border-amber-400 hover:shadow-2xl hover:shadow-amber-500/20"
             >
-              <CarGallery carName={car.name} images={car.gallery_images?.length ? car.gallery_images : [localImageSrc(car.image, "/images/fiesta.jpg")]} />
+              <CarGallery carName={car.name} coverImage={carCoverSrc(car.image)} images={car.gallery_images?.length ? car.gallery_images : [localImageSrc(car.image, "/images/fiesta.jpg")]} />
 
               <div className="flex flex-1 flex-col items-center p-6 text-center">
 
@@ -68,6 +71,20 @@ export default function Cars({ cars }: { cars: Car[] }) {
 
             </div>
           ))}
+          {!cars.some((car) => isAutomaticTransmission(car.transmission)) && (
+            <article className="flex w-full max-w-sm flex-col overflow-hidden rounded-3xl border border-amber-400/40 bg-white/5 backdrop-blur">
+              <div className="flex aspect-[8/5] flex-col items-center justify-center gap-4 bg-gradient-to-br from-slate-800 to-slate-950 text-amber-300">
+                <Zap size={56} aria-hidden="true" />
+                <span className="rounded-full border border-amber-400/50 px-4 py-2 text-sm font-bold uppercase tracking-wider">Hamarosan érkezik</span>
+              </div>
+              <div className="flex flex-1 flex-col items-center p-6 text-center">
+                <h3 className="text-2xl font-bold text-white">{upcomingEpiq.name}</h3>
+                <p className="mt-4 leading-relaxed text-gray-300">Teljesen elektromos · Automata · B kategória</p>
+                <p className="mt-3 text-sm text-gray-300">Az oktatás a jármű érkezése és oktatójárműként való forgalomba állítása után indul.</p>
+                <Link href="/kepzesek/b-kategoria-automata" className="mt-6 font-bold text-amber-300 hover:text-amber-200">Az automata képzés részletei →</Link>
+              </div>
+            </article>
+          )}
 
         </div>
 
