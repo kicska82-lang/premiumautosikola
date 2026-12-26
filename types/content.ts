@@ -107,6 +107,7 @@ export const LOCAL_IMAGE_OPTIONS = [
   "/images/hero-bg.png",
   "/images/nyiregyhaza-hosok-tere.png",
   "/images/nyiregyhaza-premium-hero.webp",
+  "/images/premium-nyiregyhaza-hero-logo-nelkul.webp",
   "/images/fiesta-premium.png",
   "/images/fiesta-hero.png",
   "/images/fiesta-hero-corrected.png",

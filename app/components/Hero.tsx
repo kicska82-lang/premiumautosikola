@@ -8,8 +8,8 @@ export default function Hero({ hero, courses }: { hero: HeroContent | null; cour
   const standard = courses.find((course) => courseSlug(course) === "b-kategoria");
   const hourlyRate = standard?.price_details?.find((item) => /járműkezelési/i.test(item.label))?.value.split("×").at(-1)?.trim();
   const background = hero?.background_image;
-  const image = !background || ["/images/hero-bg.png", "/images/nyiregyhaza-hosok-tere.png"].includes(background)
-    ? "/images/nyiregyhaza-premium-hero.webp" : background;
+  const image = !background || ["/images/hero-bg.png", "/images/nyiregyhaza-hosok-tere.png", "/images/nyiregyhaza-premium-hero.webp"].includes(background)
+    ? "/images/premium-nyiregyhaza-hero-logo-nelkul.webp" : background;
   const oldHero = !hero || /vezess a sikerhez/i.test(hero.title);
   const title = oldHero ? "Nálunk a saját tempódban" : hero.title;
   const accent = oldHero ? "tanulhatsz vezetni." : hero.accent_title;
