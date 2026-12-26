@@ -16,5 +16,6 @@ export function isAutomaticTransmission(transmission: string) {
 
 export const upcomingEpiq = {
   name: "Škoda Epiq",
+  image: "/images/premium-skoda-epiq-sand.webp",
   details: "Hamarosan érkezik – teljesen elektromos, automata B kategóriás oktatóautó. A gyakorlati képzés a jármű érkezése és oktatójárműként való forgalomba állítása után indul, előzetes egyeztetéssel.",
 };
