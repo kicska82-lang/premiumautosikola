@@ -6,7 +6,7 @@ const contact = {
   company: "Prémium Oktatás Korlátolt Felelősségű Társaság",
   shortName: "Prémium Oktatás Kft.",
   school: "Prémium Autósiskola",
-  seat: "4400 Nyíregyháza, Toldi utca 69. 1. em. 11. ajtó",
+  seat: "4551 Nyíregyháza, Trombita utca 12.",
   office: "4400 Nyíregyháza, Széchenyi utca 17. földszint 2U. ajtó",
   email: "info@premiumautosiskola.hu",
   phone: "+36-30-235-2597",
