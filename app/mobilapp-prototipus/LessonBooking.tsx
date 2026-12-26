@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, RefreshCw } from "lucide-react";
 import { getMobileCloud, type MobileProfile } from "@/lib/mobile-drive-cloud";
+import { DEFAULT_BOOKING_LIMITS, parseBookingQuota, type BookingQuota } from "@/lib/booking-limits";
 
 type Status = "pending" | "approved" | "proposed" | "declined" | "cancelled";
 type Booking = { id: string; start: string; original: string; hours: number; status: Status; student: string; instructor: string; test: boolean };
 type Instructor = { id: string; name: string; availability: { day: string; from: string; to: string }[] };
-type Dashboard = { plan: "standard" | "intensive"; test: boolean; today: string; instructors: Instructor[]; bookings: Booking[] };
+type Dashboard = { plan: "standard" | "intensive"; limits?: BookingQuota; test: boolean; today: string; instructors: Instructor[]; bookings: Booking[] };
 type Action = "request" | "approve" | "propose" | "accept" | "decline" | "cancel";
 const statusLabels: Record<Status,string> = { pending:"Jóváhagyásra vár", approved:"Jóváhagyva", proposed:"Új időpont felajánlva", declined:"Elutasítva", cancelled:"Lemondva" };
 const colors: Record<Status,string> = {pending:"bg-amber-100 text-amber-900",approved:"bg-emerald-100 text-emerald-900",proposed:"bg-blue-100 text-blue-900",declined:"bg-slate-100 text-slate-600",cancelled:"bg-slate-100 text-slate-600"};
@@ -85,8 +86,9 @@ export default function LessonBooking({profile}:{profile:MobileProfile}) {
   }
   async function refresh(){setError("");try{await load();}catch{setError("A foglalások frissítése nem sikerült.");}}
   const now=budapestNow();
-  const maxHours=data?.plan==="intensive"?8:4;
-  const maxSessions=data?.plan==="intensive"?4:3;
+  const quota=parseBookingQuota(data?.limits) ?? DEFAULT_BOOKING_LIMITS[data?.plan ?? "standard"];
+  const maxHours=quota.hours;
+  const maxSessions=quota.sessions;
   const active=(b:Booking)=>b.status==="approved"||(["pending","proposed"].includes(b.status)&&b.start.slice(0,16)>now);
   const weekly=data?.bookings.filter(b=>b.start.slice(0,10)>=week&&b.start.slice(0,10)<addDays(week,7))||[];
   const reserved=weekly.filter(active);

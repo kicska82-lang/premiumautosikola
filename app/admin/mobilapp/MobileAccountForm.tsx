@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createMobileAccount } from "./actions";
+import { type BookingLimits } from "@/lib/booking-limits";
 
 type Contract = { id: string; student_name: string; student_email: string; course_category: string; contract_number: string };
 type Instructor = { user_id: string; display_name: string; username: string };
@@ -10,7 +11,7 @@ function slug(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "").slice(0, 25);
 }
 
-export default function MobileAccountForm({ contracts, instructors }: { contracts: Contract[]; instructors: Instructor[] }) {
+export default function MobileAccountForm({ contracts, instructors, limits }: { contracts: Contract[]; instructors: Instructor[]; limits: BookingLimits }) {
   const [bookingPlan, setBookingPlan] = useState<"standard" | "intensive">("standard");
   const [role, setRole] = useState<"student" | "instructor">("student");
   const [isTestAccount, setIsTestAccount] = useState(false);
@@ -64,7 +65,7 @@ export default function MobileAccountForm({ contracts, instructors }: { contract
         <label className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-sm"><input type="checkbox" checked={isTestAccount} onChange={(event) => { const test = event.target.checked; setIsTestAccount(test); setContractId(""); setDisplayName(test ? "Teszt Tanuló" : ""); setUsername(test ? "teszt.tanulo" : ""); }} className="mt-1" /><span><strong>Elkülönített teszttanuló</strong><span className="mt-1 block text-xs leading-5 text-slate-600">Nem kapcsolódik valódi szerződéshez; próba céljára, valódi tanulói adatok nélkül.</span></span></label>
         {isTestAccount ? <label className="block text-sm font-semibold">Tesztfiók neve<input required minLength={2} maxLength={120} value={displayName} onChange={(event) => setDisplayName(event.target.value)} className="mt-1 w-full rounded-lg border p-2" /></label> : <label className="block text-sm font-semibold">Aktív képzési szerződés<select required value={contractId} onChange={(event) => selectContract(event.target.value)} className="mt-1 w-full rounded-lg border p-2"><option value="">Válassz szerződést</option>{contracts.map((contract) => <option key={contract.id} value={contract.id}>{contract.contract_number} · {contract.student_name} · {contract.course_category}</option>)}</select></label>}
         <label className="block text-sm font-semibold">Hozzárendelt oktató<select required value={instructorId} onChange={(event) => setInstructorId(event.target.value)} className="mt-1 w-full rounded-lg border p-2"><option value="">Válassz oktatót</option>{instructors.map((item) => <option key={item.user_id} value={item.user_id}>{item.display_name} · @{item.username}</option>)}</select></label>
-        <label className="block text-sm font-semibold">Képzés ütemezése<select value={bookingPlan} onChange={(event) => setBookingPlan(event.target.value as typeof bookingPlan)} className="mt-1 w-full rounded-lg border p-2"><option value="standard">Normál · heti 4 tanóra, max. 3 alkalom</option><option value="intensive">Intenzív · heti 8 tanóra, max. 4 alkalom</option></select></label>
+        <label className="block text-sm font-semibold">Képzés ütemezése<select value={bookingPlan} onChange={(event) => setBookingPlan(event.target.value as typeof bookingPlan)} className="mt-1 w-full rounded-lg border p-2"><option value="standard">Normál · heti {limits.standard.hours} tanóra, max. {limits.standard.sessions} alkalom</option><option value="intensive">Intenzív · heti {limits.intensive.hours} tanóra, max. {limits.intensive.sessions} alkalom</option></select></label>
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950"><strong>A tanulói felület aktív lesz</strong><p className="mt-1 text-xs">A karton és a kiegészítő tananyagok a képzés részei, külön előfizetés nélkül.</p></div>
       </>}
       {role === "instructor" && <label className="block text-sm font-semibold">Oktató neve<input required minLength={2} maxLength={120} value={displayName} onChange={(event) => { setDisplayName(event.target.value); setUsername(slug(event.target.value) ? `oktato.${slug(event.target.value)}`.slice(0, 31) : ""); }} className="mt-1 w-full rounded-lg border p-2" /></label>}
