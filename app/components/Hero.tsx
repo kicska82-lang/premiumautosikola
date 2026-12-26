@@ -12,7 +12,7 @@ export default function Hero({ hero, courses }: { hero: HeroContent | null; cour
     ? "/images/nyiregyhaza-premium-hero.webp" : background;
   const oldHero = !hero || /vezess a sikerhez/i.test(hero.title);
   const title = oldHero ? "Nálunk a saját tempódban" : hero.title;
-  const accent = oldHero ? "tanulsz vezetni." : hero.accent_title;
+  const accent = oldHero ? "tanulhatsz vezetni." : hero.accent_title;
   const description = oldHero ? "Türelmes oktatók, személyre szabott képzés, átlátható díjak. Veled vagyunk az első órától az önálló vezetésig." : hero.description.replace(/Vezess nálunk 30 órát[^!\n]*!/giu, "").trim();
   const amount = Number(hourlyRate?.replace(/[^0-9]/g, "")) || 0;
   return <section id="fooldal" className="relative isolate overflow-hidden bg-[#0a1124] text-white">
