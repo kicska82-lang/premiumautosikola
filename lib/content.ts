@@ -1,4 +1,5 @@
 import "server-only";
+import { januaryPromotionState, theoryDiscount } from "./january-promotion";
 
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient as createServerClient } from "@/lib/supabase/server";
@@ -145,10 +146,13 @@ export async function getPublicContent() {
   if (heroResult.error) console.warn("Unable to load hero:", heroResult.error.message);
   if (settingsResult.error) console.warn("Unable to load settings:", settingsResult.error.message);
 
+  const now=new Date();
+  const publishedCourses=courses.length>0?courses:offlineCourses;
   return {
+    promotionState:januaryPromotionState(now),
     hero: (heroResult.data as HeroContent | null) ?? offlineHero,
     settings: (settingsResult.data as SiteSettings | null) ?? offlineSettings,
-    courses: courses.length > 0 ? courses : offlineCourses,
+    courses: publishedCourses.map(course=>theoryDiscount(course,now).priced),
     instructors,
     cars,
     testimonials,

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { theoryDiscount } from "@/lib/january-promotion";
 import { calculateTrainingCost, formatForints } from "@/lib/course-price";
 
 const schema = z.object({
@@ -49,9 +50,10 @@ export async function submitApplication(formData: FormData) {
     if (uploadError) throw new Error("A dokumentum feltöltése nem sikerült. Kérjük, próbáld újra később.");
   }
 
+  const promotion=theoryDiscount(course);
   const applicationData = Object.fromEntries(Object.entries(data).filter(([key]) => !["course_id", "privacy_consent", "honeypot"].includes(key)));
   const { error } = await supabase.from("applications").insert({
-    id: applicationId, course_id: data.course_id, course_title: course.title, committed_price: formatForints(calculateTrainingCost(course.price_details, course.price)), application_data: { ...applicationData, preferred_driving_times: formData.getAll("preferred_driving_times") }, medical_document_path: medicalDocumentPath, privacy_consent: true, privacy_consent_at: new Date().toISOString(),
+    id: applicationId, course_id: data.course_id, course_title: course.title, committed_price: formatForints(calculateTrainingCost(promotion.priced.price_details, promotion.priced.price)), application_data: { ...applicationData, ...(promotion.discount>0?{january_2027_theory_discount:promotion.discount,january_2027_enrollment_required:true}:{}), preferred_driving_times: formData.getAll("preferred_driving_times") }, medical_document_path: medicalDocumentPath, privacy_consent: true, privacy_consent_at: new Date().toISOString(),
   });
   if (error) {
     if (medicalDocumentPath) await createAdminClient().storage.from("application-documents").remove([medicalDocumentPath]);

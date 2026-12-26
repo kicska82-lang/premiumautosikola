@@ -12,7 +12,8 @@ const links = [
   ["Autók", "/#autok"],
   ["Gyakori kérdések", "/#gyik"],
   ["Képzési mutatók", "/kepzesi-mutatok"],
-  ["Beiratkozás", "/jelentkezes"],
+  ["Online jelentkezés", "/online-jelentkezes"],
+  ["Érdeklődöm", "/erdeklodes"],
   ["Kapcsolat", "/#kapcsolat"],
   ["Tanulói belépés", "/tanuloi-felulet"],
 ] as const;

@@ -7,8 +7,9 @@ import { courseSlug } from "@/lib/course-details";
 import { calculateTrainingCost, formatForints } from "@/lib/course-price";
 import { isAutomaticTransmission } from "@/lib/car-display";
 import type { Car } from "@/types/content";
+import type { PromotionState } from "@/lib/january-promotion";
 
-export default function Courses({ courses, cars }: { courses: Course[]; cars: Car[] }) {
+export default function Courses({ courses, cars, promotionState }: { courses: Course[]; cars: Car[]; promotionState?:PromotionState }) {
   const primary = courses.filter(c => ["b-kategoria","b-kategoria-automata","b-gyors"].includes(courseSlug(c)));
   const remaining = courses.filter(c=>!primary.includes(c));
   const automaticAvailable = cars.some(c=>isAutomaticTransmission(c.transmission));
@@ -19,6 +20,7 @@ export default function Courses({ courses, cars }: { courses: Course[]; cars: Ca
         <h2 className="mt-2 text-3xl font-black text-white md:text-4xl">Találd meg a neked való képzést</h2>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300 md:text-base">Kezdd az alapoknál, válassz automata autót, vagy tanulj intenzívebben. Átlátható díjakkal, egyeztetett részletfizetési lehetőséggel.</p>
       </div>
+      {promotionState==="active"&&<p className="mb-4 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm font-bold text-amber-200">A január 1–31. között beiratkozóknak az árak már tartalmazzák a fizetős elméleti képzés 20%-os kedvezményét. A többi díj változatlan.</p>}
       <div className="grid gap-3 md:grid-cols-3">
         {primary.map(c=>{
           const slug=courseSlug(c), auto=slug==="b-kategoria-automata", regular=slug==="b-kategoria";

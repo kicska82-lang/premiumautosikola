@@ -5,6 +5,7 @@ import { ChangeEvent, useMemo, useState, useTransition } from "react";
 import { Archive, Check, Database, FileCheck2, FileText, Plus, Printer, Save, Search, ShieldCheck, UserRoundPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { saveTrainingContract } from "./actions";
+import { budapestDate, januaryEnrollmentDate } from "@/lib/january-promotion";
 
 type CourseKey = "B" | "AM" | "A1" | "A2" | "A";
 type DocumentKey = "contract" | "privacy";
@@ -87,9 +88,11 @@ export default function ContractGenerator({ records, databaseReady, databaseErro
 
   function update(event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     const { name, value } = event.target;
-    setStudent((current) => name === "category"
-      ? { ...current, category: value as CourseKey, ...courses[value as CourseKey].defaults }
-      : { ...current, [name]: value });
+    setStudent((current) => {
+      if(name==="category") return { ...current, category:value as CourseKey, ...courses[value as CourseKey].defaults, theoryFee:!selectedId&&januaryEnrollmentDate(current.signedAt)?"32 000":courses[value as CourseKey].defaults.theoryFee };
+      if(name==="signedAt" && !selectedId && ["40 000","32 000"].includes(current.theoryFee)) return {...current,signedAt:value,theoryFee:januaryEnrollmentDate(value)?"32 000":"40 000"};
+      return {...current,[name]:value};
+    });
   }
 
   function newContract() {
@@ -99,7 +102,8 @@ export default function ContractGenerator({ records, databaseReady, databaseErro
       const match = record.contract_number.match(/-(\d+)$/);
       return Math.max(maximum, match ? Number(match[1]) : 0);
     }, 0);
-    setStudent({ ...initialData, signedAt: new Date().toISOString().slice(0, 10), contractNumber: `PA-${year}-${String(highest + 1).padStart(4, "0")}` });
+    const signedAt=budapestDate();
+    setStudent({ ...initialData, signedAt, theoryFee:januaryEnrollmentDate(signedAt)?"32 000":initialData.theoryFee, contractNumber: `PA-${year}-${String(highest + 1).padStart(4, "0")}` });
     setSaveMessage("Új szerződés adatlapja.");
   }
 
@@ -146,7 +150,7 @@ export default function ContractGenerator({ records, databaseReady, databaseErro
           <label>Képzési kategória<select name="category" value={student.category} onChange={update}>{Object.keys(courses).map((key) => <option key={key} value={key}>{key} kategória</option>)}</select></label>
           <label>Aláírás kelte<input type="date" name="signedAt" value={student.signedAt} onChange={update} /></label>
         </fieldset>
-        <fieldset><legend>Díjak a megkötés napján</legend>
+        <fieldset><legend>Díjak a megkötés napján</legend>{januaryEnrollmentDate(student.signedAt)&&<p className="rounded-xl border border-amber-400/50 bg-amber-50 p-3 text-sm font-bold text-amber-900">2027. januári nyitási akció: a fizetős elmélet díja 40 000 Ft helyett 32 000 Ft. Ellenőrizd a kiválasztott képzés feltételeit; elméletmentes képzésnél nincs elméleti díj.</p>}
           <label>Elméleti képzés díja (Ft)<input inputMode="numeric" name="theoryFee" value={student.theoryFee} onChange={update} /></label>
           <div className="contract-form-row"><label>Gyakorlati óradíj (Ft)<input inputMode="numeric" name="practiceHourlyFee" value={student.practiceHourlyFee} onChange={update} /></label><label>Pótóradíj (Ft)<input inputMode="numeric" name="extraHourlyFee" value={student.extraHourlyFee} onChange={update} /></label></div>
           <div className="contract-form-row"><label>Elméleti vizsgadíj (Ft)<input inputMode="numeric" name="theoryExamFee" value={student.theoryExamFee} onChange={update} /></label><label>Gyakorlati vizsgadíjak (Ft)<input inputMode="numeric" name="practicalExamFee" value={student.practicalExamFee} onChange={update} /></label></div>

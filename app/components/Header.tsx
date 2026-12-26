@@ -29,7 +29,7 @@ export default function Header() {
         </div>
 
         {/* Menü */}
-        <nav className="hidden items-center gap-5 whitespace-nowrap text-sm text-white xl:flex xl:gap-7 xl:text-base">
+        <nav className="hidden items-center gap-5 whitespace-nowrap text-sm text-white xl:flex xl:gap-4 xl:text-sm 2xl:gap-6 2xl:text-base">
           <Link href="/#fooldal" className="font-semibold transition hover:text-amber-400">Főoldal</Link>
           <Link href="/#kepzesek" className="font-semibold transition hover:text-amber-400">Árak és képzések</Link>
           <Link href="/ajandekutalvany" className="font-semibold transition hover:text-amber-400">Ajándékutalvány</Link>
@@ -43,8 +43,8 @@ export default function Header() {
         {/* Gomb */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           <MobileNav />
-          <Link href="/erdeklodes" className="whitespace-nowrap rounded-xl bg-amber-500 px-2 py-2.5 text-xs font-semibold text-black transition hover:bg-amber-400 sm:px-6 sm:py-3 sm:text-base">
-            Érdeklődöm
+          <Link href="/online-jelentkezes" className="whitespace-nowrap rounded-xl bg-amber-500 px-2 py-2.5 text-xs font-semibold text-black transition hover:bg-amber-400 sm:px-4 sm:py-3 sm:text-sm">
+            Online jelentkezés
           </Link>
         </div>
 

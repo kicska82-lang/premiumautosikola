@@ -26,7 +26,8 @@ export default function Hero({ hero, courses }: { hero: HeroContent | null; cour
         <p className="mt-5 max-w-xl text-base leading-7 text-slate-100 sm:text-lg sm:leading-8">{description}</p>
         <div className="mt-7 flex flex-wrap gap-3">
           <Link href="/#kepzesek" className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3.5 text-sm font-black text-slate-950 transition hover:bg-amber-300">Árak és képzések <ArrowRight className="h-4 w-4"/></Link>
-          <Link href="/erdeklodes" className="rounded-xl border border-amber-300/70 bg-[#0d162d]/75 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-amber-400 hover:text-slate-950">Érdeklődöm</Link>
+          <Link href="/online-jelentkezes" className="rounded-xl border border-amber-300/70 bg-[#0d162d]/75 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-amber-400 hover:text-slate-950">Online jelentkezés</Link>
+          <Link href="/erdeklodes" className="rounded-xl border border-white/25 bg-[#0d162d]/75 px-5 py-3.5 text-sm font-bold text-white hover:border-amber-300">Érdeklődöm</Link>
         </div>
         <Link href="/tanuloi-felulet" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-slate-200 underline decoration-white/40 underline-offset-4 hover:text-amber-300">Már a tanulónk vagy? Belépés <ArrowRight className="h-4 w-4"/></Link>
       </div>
