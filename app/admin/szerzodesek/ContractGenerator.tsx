@@ -187,7 +187,7 @@ function ContractPaper({ student, course }: { student: StudentData; course: (typ
     <PaperHeader />
     <div className="contract-title"><p>{student.contractNumber || "Szerződésszám nélkül"}</p><h2>Felnőttképzési szerződés – járművezető-képzés</h2><span>egyedi képzési és szolgáltatási feltételek</span></div>
     <section><h3>1. A szerződő felek</h3>
-      <p><strong>Képző szerv:</strong> Prémium Oktatás Korlátolt Felelősségű Társaság (Prémium Autósiskola), székhely: 4400 Nyíregyháza, Toldi utca 69. 1. em. 11. ajtó; adószám: 27289936-1-15; cégjegyzékszám: 15-09-086978; képviseli: Moravcsik Gábor ügyvezető.</p>
+      <p><strong>Képző szerv:</strong> Prémium Oktatás Korlátolt Felelősségű Társaság (Prémium Autósiskola), székhely: 4400 Nyíregyháza, Toldi utca 69. 1. em. 11. ajtó; adószám: 27289936-1-15; cégjegyzékszám: 15-09-086978; képviseli: Kicska Gábor Zoltán ügyvezető.</p>
       <dl className="contract-data-list"><div><dt>Tanuló neve</dt><dd>{student.name || "—"}</dd></div><div><dt>Születési neve</dt><dd>{student.birthName || "—"}</dd></div><div><dt>Születési hely és idő</dt><dd>{student.birthPlace || "—"}, {formatDate(student.birthDate)}</dd></div><div><dt>Anyja születési neve</dt><dd>{student.motherName || "—"}</dd></div><div><dt>Lakcím</dt><dd>{student.address || "—"}</dd></div><div><dt>Elérhetőség</dt><dd>{student.phone || "—"} · {student.email || "—"}</dd></div></dl>
       {student.guardianName && <div className="contract-guardian-data"><strong>Törvényes képviselő:</strong> {student.guardianName}<span><strong>Lakcíme:</strong> {student.guardianAddress || "—"}</span></div>}
     </section>
