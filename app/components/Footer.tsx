@@ -3,6 +3,9 @@ import { MapPin, Share2 } from "lucide-react";
 import type { SiteSettings } from "@/types/content";
 
 const documents = [
+  { href: "/kepzesi-mutatok", label: "Képzési mutatók (ÁKÓ, VSM, KK)" },
+  { href: "/erdeklodes", label: "Visszahívást kérek" },
+  { href: "/jelentkezes", label: "Online beiratkozás" },
   { href: "/ajandekutalvany", label: "Ajándékutalvány" },
   { href: "/ajandekutalvany/feltetelek", label: "Ajándékutalvány vásárlási feltételek" },
   { href: "/ajandekutalvany/elallas", label: "Elállás a szerződéstől" },

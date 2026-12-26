@@ -5,12 +5,14 @@ import Link from "next/link";
 
 const links = [
   ["Főoldal", "/#fooldal"],
-  ["Képzések", "/#kepzesek"],
+  ["Árak és képzések", "/#kepzesek"],
   ["Ajándékutalvány", "/ajandekutalvany"],
   ["KRÉTA eJogsi", "/kreta-ejogsi"],
   ["Oktatók", "/#oktatok"],
   ["Autók", "/#autok"],
-  ["Vélemények", "/#velemenyek"],
+  ["Gyakori kérdések", "/#gyik"],
+  ["Képzési mutatók", "/kepzesi-mutatok"],
+  ["Beiratkozás", "/jelentkezes"],
   ["Kapcsolat", "/#kapcsolat"],
   ["Tanulói belépés", "/tanuloi-felulet"],
 ] as const;

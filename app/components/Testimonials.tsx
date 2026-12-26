@@ -1,81 +1,9 @@
+import Link from "next/link";
 import type { Testimonial } from "@/types/content";
 
-export default function Testimonials({ testimonials, googleRating }: { testimonials: Testimonial[]; googleRating: string }) {
-  return (
-    <section
-      id="velemenyek"
-      className="bg-[#15203a] py-5"
-    >
-      <div className="mx-auto max-w-7xl px-6">
-
-        <div className="text-center mb-20">
-
-          <p className="text-xl font-semibold uppercase tracking-[0.25em] text-amber-400 md:text-2xl">
-            Vélemények
-          </p>
-
-          <h2 className="mt-4 text-3xl font-black text-white md:text-4xl">
-            Mit mondanak tanulóink?
-          </h2>
-
-          <div className="mt-6 flex justify-center items-center gap-3">
-
-            <span className="text-amber-400 text-3xl">
-              ★★★★★
-            </span>
-
-            <span className="text-gray-300 text-lg">
-              {googleRating}
-            </span>
-
-          </div>
-
-        </div>
-
-        <div className="grid gap-8 lg:grid-cols-3">
-
-          {testimonials.map((review) => (
-
-            <div
-              key={review.id}
-              className="rounded-3xl border border-white/10 bg-white/5 p-8 backdrop-blur transition duration-300 hover:-translate-y-2 hover:border-amber-400 hover:shadow-2xl hover:shadow-amber-500/20"
-            >
-
-              <div className="text-amber-400 text-2xl mb-5">
-                {"★".repeat(review.rating)}
-              </div>
-
-              <p className="leading-8 text-gray-300 italic">
-                &ldquo;{review.text}&rdquo;
-              </p>
-
-              <div className="mt-8 flex items-center gap-4">
-
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-500 text-xl font-bold text-black">
-                  {review.name.charAt(0)}
-                </div>
-
-                <div>
-
-                  <h3 className="font-bold text-white">
-                    {review.name}
-                  </h3>
-
-                  <p className="text-sm text-gray-400">
-                    {review.source}
-                  </p>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          ))}
-
-        </div>
-
-      </div>
-    </section>
-  );
+// Only reviews with a real, explicitly linked public source are eligible.
+const sourceUrl=(source:string)=>{try{const u=new URL(source);return u.protocol==="https:"?u.href:null}catch{return null}};
+export default function Testimonials({testimonials}:{testimonials:Testimonial[]}){
+  const verified=testimonials.filter(r=>sourceUrl(r.source) && r.rating>=1 && r.rating<=5);
+  return <section id="velemenyek" className="scroll-mt-28 bg-[#1a2744] py-10 text-white"><div className="mx-auto max-w-7xl px-6"><p className="text-xs font-black uppercase tracking-[.24em] text-amber-300">Bizalom és átláthatóság</p><h2 className="mt-2 text-3xl font-black">{verified.length?"Tanulóink véleménye":"Ismerj meg minket személyesen!"}</h2>{verified.length?<div className="mt-5 grid gap-4 md:grid-cols-3">{verified.map(r=><article key={r.id} className="rounded-2xl border border-white/10 bg-[#15203a] p-5"><p className="text-amber-300">{"★".repeat(r.rating)}</p><p className="mt-3 text-sm leading-6 text-slate-200">„{r.text}”</p><p className="mt-4 font-bold">{r.name}</p><a href={sourceUrl(r.source)!} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-amber-300 underline">Eredeti vélemény megtekintése</a></article>)}</div>:<p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Az oktatóink, a valós képzési díjak és a képzés részletei alapján dönthetsz. Szívesen válaszolunk a kérdéseidre.</p>}<Link className="mt-5 inline-flex rounded-xl border border-amber-300/50 px-4 py-3 text-sm font-bold text-amber-300 hover:bg-amber-400 hover:text-slate-950" href="/kepzesi-mutatok">Képzési mutatók és hivatalos tájékoztatás</Link></div></section>;
 }

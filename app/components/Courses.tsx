@@ -1,38 +1,41 @@
+import Link from "next/link";
+import { ArrowRight, CarFront, ChevronDown } from "lucide-react";
 import CourseCards from "./CourseCards";
+import CourseCalculator from "./CourseCalculator";
 import type { Course } from "@/types/content";
+import { courseSlug } from "@/lib/course-details";
+import { calculateTrainingCost, formatForints } from "@/lib/course-price";
+import { isAutomaticTransmission } from "@/lib/car-display";
+import type { Car } from "@/types/content";
 
-export default function Courses({ courses }: { courses: Course[] }) {
-
-  return (
-    <section
-      id="kepzesek"
-      className="bg-[#15203a] py-5"
-    >
-      <div className="mx-auto max-w-7xl px-6">
-
-        {/* Fejléc */}
-        <div className="mb-16 text-center">
-
-          <p className="mb-3 text-xl font-semibold uppercase tracking-[0.25em] text-amber-400 md:text-2xl">
-            Képzéseink
-          </p>
-
-          <h2 className="text-3xl font-black text-white md:text-4xl">
-            Válaszd a számodra
-            <span className="text-amber-400"> megfelelő </span>
-            képzést
-          </h2>
-
-          <p className="mx-auto mt-6 max-w-2xl text-lg text-gray-400">
-            Modern oktatás, prémium szolgáltatás, rugalmas időpontok és ütemezett részletfizetési lehetőség.
-            Tanulj korszerű autókkal tapasztalt oktatóinktól.
-          </p>
-
-        </div>
-
-        <CourseCards courses={courses} />
-
+export default function Courses({ courses, cars }: { courses: Course[]; cars: Car[] }) {
+  const primary = courses.filter(c => ["b-kategoria","b-kategoria-automata","b-gyors"].includes(courseSlug(c)));
+  const remaining = courses.filter(c=>!primary.includes(c));
+  const automaticAvailable = cars.some(c=>isAutomaticTransmission(c.transmission));
+  return <section id="kepzesek" className="scroll-mt-24 bg-[#15203a] py-10 md:py-14">
+    <div className="mx-auto max-w-7xl px-6">
+      <div className="mb-7">
+        <p className="text-xs font-black uppercase tracking-[.24em] text-amber-300">Árak és képzések</p>
+        <h2 className="mt-2 text-3xl font-black text-white md:text-4xl">Találd meg a neked való képzést</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300 md:text-base">Kezdd az alapoknál, válassz automata autót, vagy tanulj intenzívebben. Átlátható díjakkal, egyeztetett részletfizetési lehetőséggel.</p>
       </div>
-    </section>
-  );
+      <div className="grid gap-3 md:grid-cols-3">
+        {primary.map(c=>{
+          const slug=courseSlug(c), auto=slug==="b-kategoria-automata", regular=slug==="b-kategoria";
+          const rate=c.price_details?.find(p=>/járműkezelési/i.test(p.label))?.value.split("×").at(-1)?.trim();
+          const amount=calculateTrainingCost(c.price_details,c.price);
+          return <article key={c.id} className={"rounded-2xl border p-5 flex flex-col "+(regular?"border-amber-400/65 bg-gradient-to-br from-amber-400/10 to-[#1d2a49]":"border-white/10 bg-[#1d2a49]")}>
+            <div className="flex items-center justify-between gap-2"><CarFront className="h-6 w-6 text-amber-300"/><span className="text-xs font-bold text-amber-300">{regular?"Legnépszerűbb":auto&&!automaticAvailable?"Hamarosan érkezik":auto?"Automata":"Intenzív"}</span></div>
+            <h3 className="mt-3 text-xl font-black text-white">{regular?"B kategória · manuális":auto?"B kategória · automata":"B gyors"}</h3>
+            <p className="mt-1 text-sm text-slate-300">{regular?"Személyre szabott haladás":auto&&!automaticAvailable?"Škoda Epiq, a jármű oktatásba állítása után":auto?"Automata oktatójárművel":"Sűrűbb, egyeztetett vezetési órák"}</p>
+            {rate && <p className="mt-4 text-2xl font-black text-amber-300">{rate}/óra</p>}
+            <p className="mt-2 text-sm text-slate-300">Képzési díj: <strong className="text-white">{formatForints(amount)}</strong>{c.exam_fee&&<> + {c.exam_fee} vizsgadíj</>}</p>
+            <Link href={"/kepzesek/"+slug} className="mt-4 inline-flex items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-amber-400 hover:text-slate-950">Részletek <ArrowRight className="h-4 w-4"/></Link>
+          </article>
+        })}
+      </div>
+      {remaining.length>0&&<details className="mt-4 rounded-2xl border border-white/10 bg-[#1d2a49] p-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-white">Motoros és további képzések (AM, A1, A2, A)<ChevronDown className="h-5 w-5 text-amber-300"/></summary><div className="mt-5"><CourseCards courses={remaining}/></div></details>}
+      <div className="mt-7"><CourseCalculator courses={courses}/></div>
+    </div>
+  </section>;
 }

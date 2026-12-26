@@ -57,7 +57,7 @@ export default function AdminLayout({
           </Link>
 
           <Link href="/admin/applications" className="block rounded-xl px-4 py-3 hover:bg-slate-800">
-            📝 Jelentkezések
+            📝 Jelentkezések / érdeklődés
           </Link>
 
           <Link href="/admin/ajandekutalvanyok" className="block rounded-xl px-4 py-3 hover:bg-slate-800">

@@ -31,20 +31,20 @@ export default function Header() {
         {/* Menü */}
         <nav className="hidden items-center gap-5 whitespace-nowrap text-sm text-white xl:flex xl:gap-7 xl:text-base">
           <Link href="/#fooldal" className="font-semibold transition hover:text-amber-400">Főoldal</Link>
-          <Link href="/#kepzesek" className="font-semibold transition hover:text-amber-400">Képzések</Link>
+          <Link href="/#kepzesek" className="font-semibold transition hover:text-amber-400">Árak és képzések</Link>
           <Link href="/ajandekutalvany" className="font-semibold transition hover:text-amber-400">Ajándékutalvány</Link>
           <Link href="/kreta-ejogsi" className="whitespace-nowrap rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-1.5 font-bold text-amber-300 transition hover:bg-amber-400 hover:text-slate-950">KRÉTA eJogsi</Link>
           <Link href="/#oktatok" className="font-semibold transition hover:text-amber-400">Oktatók</Link>
           <Link href="/#autok" className="font-semibold transition hover:text-amber-400">Autók</Link>
-          <Link href="/#velemenyek" className="font-semibold transition hover:text-amber-400">Vélemények</Link>
+          <Link href="/#gyik" className="font-semibold transition hover:text-amber-400">GYIK</Link>
           <Link href="/#kapcsolat" className="font-semibold transition hover:text-amber-400">Kapcsolat</Link>
         </nav>
 
         {/* Gomb */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           <MobileNav />
-          <Link href="/jelentkezes" className="whitespace-nowrap rounded-xl bg-amber-500 px-2 py-2.5 text-xs font-semibold text-black transition hover:bg-amber-400 sm:px-6 sm:py-3 sm:text-base">
-            Jelentkezem
+          <Link href="/erdeklodes" className="whitespace-nowrap rounded-xl bg-amber-500 px-2 py-2.5 text-xs font-semibold text-black transition hover:bg-amber-400 sm:px-6 sm:py-3 sm:text-base">
+            Érdeklődöm
           </Link>
         </div>
 

@@ -1,86 +1,35 @@
 "use client";
-
 import Link from "next/link";
-import { ArrowRight, Calculator, Check, CircleHelp, Minus, Plus } from "lucide-react";
+import { ArrowRight, Calculator, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { calculateTrainingCost, formatForints } from "@/lib/course-price";
 import type { Course } from "@/types/content";
-
-const expectedLessonOptions = [
-  { value: 30, label: "30 óra", description: "Minimum" },
-  { value: 50, label: "50 óra", description: "Átlagos" },
-  { value: 70, label: "70 óra", description: "Biztos" },
-];
+import { courseSlug } from "@/lib/course-details";
 
 function amount(value: string | null | undefined) {
-  const values = (value ?? "").match(/\d[\d\s]*/g) ?? [];
-  return Number(values.at(-1)?.replace(/\s/g, "")) || 0;
+  return Number((value ?? "").replace(/[^0-9]/g,"")) || 0;
 }
-
-function extraLessonRate(course: Course) {
-  return amount(course.price_details?.find((detail) => /pótóra/i.test(detail.label))?.value);
-}
-
 function requiredLessonCount(course: Course) {
-  return (course.price_details ?? [])
-    .filter((detail) => /járműkezelési|forgalmi/i.test(detail.label))
-    .reduce((total, detail) => total + (Number(detail.value.match(/\d+/)?.[0]) || 0), 0);
+  return (course.price_details ?? []).filter(d=>/járműkezelési|forgalmi/i.test(d.label)).reduce((n,d)=>n+(Number(d.value.match(/^\s*(\d+)\s*×/)?.[1])||0),0);
 }
-
 export default function CourseCalculator({ courses }: { courses: Course[] }) {
-  const availableCourses = courses.filter((course) => course.price_details?.length || course.price);
-  const [selectedId, setSelectedId] = useState(availableCourses[0]?.id ?? "");
-  const [expectedLessons, setExpectedLessons] = useState(30);
-  const course = availableCourses.find((item) => item.id === selectedId) ?? availableCourses[0];
-
-  const training = course ? calculateTrainingCost(course.price_details, course.price) : 0;
-  const exam = course ? amount(course.exam_fee) : 0;
-  const hourlyRate = course ? extraLessonRate(course) : 0;
-  const requiredLessons = course ? requiredLessonCount(course) : 0;
-  const extraLessons = Math.max(0, expectedLessons - requiredLessons);
-  const extras = hourlyRate * extraLessons;
-  const estimate = course ? { training, exam, hourlyRate, extras, requiredLessons, total: training + exam + extras } : null;
-
-  if (!course || !estimate) return null;
-
-  return (
-    <section aria-labelledby="kalkulator-cim" className="mb-14 overflow-hidden rounded-3xl border border-amber-400/35 bg-gradient-to-br from-[#27395f] via-[#1d2a49] to-[#15203a] p-5 shadow-2xl shadow-black/30 md:p-8">
-      <div className="flex flex-col gap-3 border-b border-white/10 pb-6 text-center">
-        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/10 text-amber-300"><Calculator className="h-5 w-5" /></span>
-        <p className="text-xs font-bold uppercase tracking-[0.25em] text-amber-400">Költségkalkulátor</p>
-        <h2 id="kalkulator-cim" className="text-2xl font-black text-white md:text-3xl">Számold ki a várható képzési költséget</h2>
-        <p className="mx-auto max-w-2xl text-sm leading-6 text-slate-300">Válassz kategóriát és add meg, számoljunk-e várható pótórákkal. A kalkulátor mindig az adminban megadott aktuális díjakkal számol.</p>
+  const available=courses.filter(c=>calculateTrainingCost(c.price_details,c.price)>0);
+  const [selectedId,setSelectedId]=useState(available.find(c=>courseSlug(c)==="b-kategoria")?.id ?? available[0]?.id ?? "");
+  const [extra,setExtra]=useState(0);
+  const course=available.find(c=>c.id===selectedId)??available[0];
+  if(!course) return null;
+  const training=calculateTrainingCost(course.price_details,course.price), exam=amount(course.exam_fee);
+  const rate=amount(course.price_details?.find(d=>/pótóra/i.test(d.label))?.value);
+  const required=requiredLessonCount(course), extras=rate*extra, total=training+exam+extras;
+  return <section id="kalkulator" aria-labelledby="kalkulator-cim" className="scroll-mt-28 rounded-3xl border border-amber-400/30 bg-gradient-to-br from-[#233251] to-[#111a31] p-5 text-white md:p-8">
+    <div className="flex items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-400/15 text-amber-300"><Calculator className="h-5 w-5"/></span><div><p className="text-xs font-bold uppercase tracking-[.2em] text-amber-300">Díjkalkulátor</p><h2 id="kalkulator-cim" className="mt-1 text-2xl font-black md:text-3xl">Mennyibe kerül a jogosítványom?</h2></div></div>
+    <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_.85fr]">
+      <div className="space-y-5">
+        <label className="block text-sm font-bold">Választott képzés<select className="mt-2 block w-full rounded-xl border border-white/20 bg-[#101a31] p-3 text-white" value={course.id} onChange={e=>{setSelectedId(e.target.value);setExtra(0)}}>{available.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
+        <div><p className="text-sm font-bold">További pótórák a minimum felett</p><div className="mt-2 flex items-center gap-4"><button type="button" aria-label="Pótóra csökkentése" disabled={extra===0} onClick={()=>setExtra(n=>Math.max(0,n-1))} className="grid h-11 w-11 place-items-center rounded-xl border border-white/20 bg-white/10 disabled:opacity-40"><Minus className="h-5 w-5"/></button><output className="min-w-16 text-center text-2xl font-black text-amber-300">{extra} óra</output><button type="button" aria-label="Pótóra növelése" disabled={!rate||extra>=100} onClick={()=>setExtra(n=>Math.min(100,n+1))} className="grid h-11 w-11 place-items-center rounded-xl border border-white/20 bg-white/10 disabled:opacity-40"><Plus className="h-5 w-5"/></button></div><p className="mt-2 text-xs text-slate-300">{required>0?required+" fizetendő alapóra (vizsgaórával együtt). ":""}{rate>0?"Pótóra: "+formatForints(rate)+"/óra.":"A pótóra díja egyeztetés alapján."}</p></div>
+        <p className="rounded-xl border border-white/10 bg-black/15 p-3 text-xs leading-5 text-slate-300">Becslés a jelenleg közzétett díjakból. Az orvosi alkalmasság, az esetleg szükséges elsősegély és ismétlővizsga, valamint egyéb külső díjak külön fizetendők. Az óraszámot a haladásod és az előírt követelmények határozzák meg.</p>
       </div>
-
-      <div className="mt-7 grid gap-7 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="space-y-7">
-          <fieldset>
-            <legend className="mb-3 text-sm font-bold text-white">1. Melyik képzés érdekel?</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {availableCourses.map((item) => {
-                const active = item.id === course.id;
-                return <button key={item.id} type="button" onClick={() => { setSelectedId(item.id); setExpectedLessons(30); }} className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition ${active ? "border-amber-400 bg-amber-400/15 text-white" : "border-white/10 bg-white/5 text-slate-300 hover:border-amber-400/50"}`}><span className="font-bold">{item.icon} {item.title}</span>{active && <Check className="h-4 w-4 shrink-0 text-amber-400" />}</button>;
-              })}
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend className="mb-3 flex items-center gap-2 text-sm font-bold text-white">2. Várható óraszám <span className="group relative"><CircleHelp className="h-4 w-4 text-slate-400" /><span className="pointer-events-none absolute bottom-6 left-1/2 z-10 hidden w-56 -translate-x-1/2 rounded-lg bg-black p-2 text-xs font-normal text-slate-200 shadow-xl group-hover:block">A választott óraszám csak becslés. A képzés kötelező óraszámán felüli részt pótóraként számoljuk.</span></span></legend>
-            <div className="grid grid-cols-3 gap-2">
-              {expectedLessonOptions.map((option) => <button key={option.value} type="button" onClick={() => setExpectedLessons(option.value)} className={`rounded-xl border px-3 py-3 text-center transition ${expectedLessons === option.value ? "border-amber-400 bg-amber-400/15 text-amber-300" : "border-white/10 bg-white/5 text-slate-300 hover:border-amber-400/50"}`}><span className="block text-lg font-black">{option.label}</span><span className="mt-1 block text-[11px] text-slate-400">{option.description}</span></button>)}
-            </div>
-          </fieldset>
-
-          <div className="rounded-xl border border-white/10 bg-black/20 p-4 text-xs leading-5 text-slate-300"><strong className="text-white">Fontos:</strong> a becslés a képzési díjat, a vizsgadíjat és az általad választott pótórákat tartalmazza. Az orvosi alkalmassági vizsgálat, elsősegélynyújtás és egyéb, külső szolgáltatónál fizetendő díjak nem részei az összegnek.</div>
-        </div>
-
-        <aside className="flex flex-col rounded-2xl border border-amber-400/40 bg-gradient-to-br from-amber-400/15 to-amber-400/5 p-6">
-          <p className="text-center text-sm text-slate-300">A <strong className="text-white">{course.title}</strong> várható költsége</p>
-          <p className="my-5 text-center text-4xl font-black tracking-tight text-amber-400 md:text-5xl">{formatForints(estimate.total)}</p>
-          <dl className="space-y-3 border-y border-white/10 py-4 text-sm"><div className="flex justify-between gap-3"><dt className="text-slate-300">Képzési díj ({estimate.requiredLessons} óra)</dt><dd className="font-bold text-white">{formatForints(estimate.training)}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-300">Vizsgadíj</dt><dd className="font-bold text-white">{formatForints(estimate.exam)}</dd></div>{extraLessons > 0 && <div className="flex justify-between gap-3"><dt className="flex items-center gap-1 text-slate-300"><Plus className="h-3.5 w-3.5" />{extraLessons} pótóra</dt><dd className="font-bold text-white">{formatForints(estimate.extras)}</dd></div>}{extraLessons === 0 && <div className="flex justify-between gap-3"><dt className="flex items-center gap-1 text-slate-300"><Minus className="h-3.5 w-3.5" />További pótóra</dt><dd className="font-bold text-white">Nincs</dd></div>}</dl>
-          <Link href={`/jelentkezes?course=${encodeURIComponent(course.id)}`} className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 px-5 py-3 text-sm font-extrabold text-black transition hover:from-amber-200 hover:to-amber-400">Erre a képzésre jelentkezem <ArrowRight className="h-4 w-4" /></Link>
-        </aside>
-      </div>
-    </section>
-  );
+      <div className="rounded-2xl border border-amber-400/35 bg-black/20 p-5"><p className="text-sm text-slate-300">Becsült képzési és vizsgaköltség</p><p className="mt-2 text-4xl font-black text-amber-300" aria-live="polite">{formatForints(total)}</p><dl className="mt-4 space-y-3 border-t border-white/10 pt-4 text-sm"><div className="flex justify-between gap-2"><dt>Képzési díj</dt><dd className="font-bold">{formatForints(training)}</dd></div><div className="flex justify-between gap-2"><dt>Vizsgadíj</dt><dd className="font-bold">{exam?formatForints(exam):"Egyeztetendő"}</dd></div><div className="flex justify-between gap-2"><dt>{extra} pótóra</dt><dd className="font-bold">{formatForints(extras)}</dd></div></dl><Link href={"/erdeklodes?course="+encodeURIComponent(course.id)} className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-amber-400 p-3 font-black text-slate-950 hover:bg-amber-300">Érdeklődöm <ArrowRight className="h-4 w-4"/></Link><Link href={"/jelentkezes?course="+encodeURIComponent(course.id)} className="mt-3 block text-center text-sm font-bold text-amber-300 underline underline-offset-4">Már döntöttem, beiratkozom</Link></div>
+    </div>
+  </section>;
 }

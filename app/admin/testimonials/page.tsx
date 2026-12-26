@@ -7,6 +7,6 @@ export default async function Page() {
   await requireAdmin();
   const records = await getAdminRecords<Testimonial>("testimonials");
   return <ContentManager table="testimonials" title="Vélemények" records={records} fields={[
-    { name: "name", label: "Név" }, { name: "text", label: "Vélemény", type: "textarea" }, { name: "rating", label: "Értékelés (1–5)", type: "number" }, { name: "source", label: "Forrás" },
+    { name: "name", label: "Név" }, { name: "text", label: "Vélemény", type: "textarea" }, { name: "rating", label: "Értékelés (1–5)", type: "number" }, { name: "source", label: "Eredeti, nyilvános forrás HTTPS-linkje (csak igazolt, közzétehető vélemény)" },
   ]} />;
 }

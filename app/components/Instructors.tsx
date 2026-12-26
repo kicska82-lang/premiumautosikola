@@ -58,13 +58,8 @@ export default function Instructors({ instructors }: { instructors: Instructor[]
                   {item.name}
                 </h3>
 
-                <p className="mt-2 text-sm text-amber-400">
-                  ⭐⭐⭐⭐⭐
-                </p>
-
-                <p className="mt-1 text-sm text-gray-400">
-                  {item.experience}
-                </p>
+                {item.experience && <p className="mt-1 text-sm text-gray-400">{item.experience} szakoktatói tapasztalat</p>}
+                {item.description && <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-200">{item.description}</p>}
 
                 {item.phone && <a href={`tel:${item.phone.replace(/[^+\d]/g, "")}`} className="mt-2 text-sm font-bold text-amber-200 hover:text-amber-100">{item.phone}</a>}
 
@@ -82,7 +77,7 @@ export default function Instructors({ instructors }: { instructors: Instructor[]
 
         </div>
 
-        <InstructorCalendar instructors={instructors} />
+        <details className="mt-6 rounded-2xl border border-white/10 bg-[#1d2a49] p-4"><summary className="cursor-pointer font-bold text-amber-300">Oktatók heti elérhetőségei</summary><InstructorCalendar instructors={instructors} /></details>
 
       </div>
     </section>

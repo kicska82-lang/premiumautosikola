@@ -123,8 +123,8 @@ export default async function KretaEJogsiPage() {
               </p>
               <p className="mt-4 flex items-center gap-2 text-sm font-black text-amber-300"><ShieldCheck className="h-5 w-5 shrink-0" /> Átlátható díjakkal, rejtett költségek nélkül jelentkezhetsz.</p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <Link href="/jelentkezes" className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 font-black text-slate-950 transition hover:bg-amber-300">
-                  Jelentkezem vezetésre <ArrowRight className="h-5 w-5" />
+                <Link href="/erdeklodes?course=kreta" className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 font-black text-slate-950 transition hover:bg-amber-300">
+                  Érdeklődöm vezetésre <ArrowRight className="h-5 w-5" />
                 </Link>
                 <a href="tel:+36302352597" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 font-bold transition hover:border-amber-300 hover:text-amber-300">
                   <Phone className="h-5 w-5" /> Segítséget kérek
@@ -289,7 +289,7 @@ export default async function KretaEJogsiPage() {
                 <h2 className="mt-3 text-2xl font-black sm:text-3xl">Elakadtál? Segítünk elindulni.</h2>
                 <p className="mt-2 max-w-2xl font-semibold text-slate-800">Jelentkezz átlátható díjakkal, rejtett költségek nélkül, vagy hívd a +36/30-235-2597 telefonszámot. Együtt ellenőrizzük, hogy minden szükséges dokumentumod megvan-e.</p>
               </div>
-              <Link href="/jelentkezes" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0b1426] px-7 py-4 font-black text-white transition hover:bg-[#162442]">Jelentkezem <ArrowRight className="h-5 w-5" /></Link>
+              <Link href="/erdeklodes?course=kreta" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0b1426] px-7 py-4 font-black text-white transition hover:bg-[#162442]">Visszahívást kérek <ArrowRight className="h-5 w-5" /></Link>
             </div>
           </div>
         </section>
