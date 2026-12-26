@@ -3,7 +3,6 @@ import { localImageSrc } from "@/lib/images";
 import type { Car } from "@/types/content";
 import CarGallery from "./CarGallery";
 import Link from "next/link";
-import { Zap } from "lucide-react";
 import { carCoverSrc, isAutomaticTransmission, upcomingEpiq } from "@/lib/car-display";
 
 export default function Cars({ cars }: { cars: Car[] }) {
@@ -73,9 +72,12 @@ export default function Cars({ cars }: { cars: Car[] }) {
           ))}
           {!cars.some((car) => isAutomaticTransmission(car.transmission)) && (
             <article className="flex w-full max-w-sm flex-col overflow-hidden rounded-3xl border border-amber-400/40 bg-white/5 backdrop-blur">
-              <div className="flex aspect-[8/5] flex-col items-center justify-center gap-4 bg-gradient-to-br from-slate-800 to-slate-950 text-amber-300">
-                <Zap size={56} aria-hidden="true" />
-                <span className="rounded-full border border-amber-400/50 px-4 py-2 text-sm font-bold uppercase tracking-wider">Hamarosan érkezik</span>
+              <div className="relative aspect-[8/5] w-full overflow-hidden">
+                <Image src={upcomingEpiq.image} alt="A tervezett Škoda Epiq – illusztráció" fill sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 25vw" className="object-cover" />
+                <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-4 pt-10">
+                  <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-bold uppercase tracking-wide text-slate-950">Hamarosan érkezik</span>
+                  <span className="rounded-full bg-black/55 px-3 py-1 text-xs text-white">Illusztráció</span>
+                </div>
               </div>
               <div className="flex flex-1 flex-col items-center p-6 text-center">
                 <h3 className="text-2xl font-bold text-white">{upcomingEpiq.name}</h3>
