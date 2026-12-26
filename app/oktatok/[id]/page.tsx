@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import CarGallery from "@/app/components/CarGallery";
+import { carCoverSrc } from "@/lib/car-display";
 import Footer from "@/app/components/Footer";
 import Header from "@/app/components/Header";
 import { getPublicContent } from "@/lib/content";
@@ -56,7 +56,9 @@ export default async function InstructorPage({ params }: { params: Promise<{ id:
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-amber-400">Oktatóautó</p>
           <h2 className="mt-3 text-3xl font-black">{instructor.name} autója</h2>
           <div className="mt-7 grid gap-6 md:grid-cols-2">{instructorCars.map((car) => <article key={car.id} className="overflow-hidden rounded-3xl border border-white/10 bg-white/5">
-            <CarGallery carName={car.name} images={car.gallery_images?.length ? car.gallery_images : [localImageSrc(car.image, "/images/fiesta.jpg")]} variant="grid" />
+            <div className="relative aspect-[8/5] w-full overflow-hidden">
+              <Image src={carCoverSrc(car.image)} alt={`${car.name.trim()} – ${car.instructor} oktatóautója`} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
+            </div>
             <div className="p-5"><h3 className="text-xl font-bold">{car.name}</h3><p className="mt-2 text-slate-300">{car.transmission} · {car.climate}</p></div>
           </article>)}</div>
         </section>}
