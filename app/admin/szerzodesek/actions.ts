@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import {getContractTheoryPricing,contractTheoryFee} from "@/lib/contract-theory-pricing";
 import { requireAdmin } from "@/lib/auth";
 
 const contractSchema = z.object({
@@ -43,9 +44,13 @@ async function nextContractNumber(supabase: Awaited<ReturnType<typeof requireAdm
   return `PA-${year}-${String(nextValue).padStart(4, "0")}`;
 }
 
-export async function saveTrainingContract(id: string | null, raw: ContractInput) {
+export async function saveTrainingContract(id: string | null, raw: ContractInput, autoTheory=false) {
   const data = contractSchema.parse(raw);
   const { supabase, user } = await requireAdmin();
+  if(!id&&autoTheory){
+    const pricing=await getContractTheoryPricing();
+    if(contractTheoryFee(pricing,data.category,data.signedAt)!==data.theoryFee)throw new Error("Az elméleti díj időközben változott. Frissítsd az oldalt, és ellenőrizd a szerződés díját.");
+  }
   const payload = {
     signed_at: data.signedAt,
     student_name: data.name,

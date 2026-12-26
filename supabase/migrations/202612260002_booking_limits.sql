@@ -12,7 +12,7 @@ create table if not exists public.booking_limits (
   updated_at timestamptz not null default now()
 );
 alter table public.booking_limits enable row level security;
-revoke all on public.booking_limits from public, anon, authenticated;
+revoke all on public.booking_limits from public, anon, authenticated, service_role;
 insert into public.booking_limits(plan,weekly_hours,weekly_sessions)
 values ('standard',4,3), ('intensive',8,4)
 on conflict (plan) do nothing;

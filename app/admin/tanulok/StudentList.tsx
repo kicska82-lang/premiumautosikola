@@ -15,7 +15,7 @@ function StudentCard({ student }: { student: StudentOverview }) {
   return <article className="grid min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
     <div className="min-w-0">
       <div className="flex flex-wrap gap-2">
-        {student.isTest ? <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800">TESZT</span> : <span className={"rounded-full px-2.5 py-1 text-[11px] font-bold " + (student.contractStatus === "active" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600")}>{student.contractStatus === "active" ? "Aktív szerződés" : "Törölt szerződés"}</span>}
+        {student.isTest ? <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800">TESZT</span> : <span className={"rounded-full px-2.5 py-1 text-[11px] font-bold " + (student.contractStatus === "active" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600")}>{student.contractStatus === "active" ? "Aktív szerződés" : "Megszüntetett szerződés"}</span>}
         {student.category && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">{student.category} kategória</span>}
         {student.plan && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">{student.plan === "intensive" ? "Intenzív" : "Normál"}</span>}
       </div>
@@ -97,7 +97,7 @@ export default function StudentList({ students, instructors, includeTest }: { st
         </label>
         <label className="text-xs font-bold text-slate-600">Állapot
           <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className={selectClass}>
-            <option value="active">Aktív szerződések{includeTest ? " és tesztek" : ""}</option><option value="all">Minden állapot</option><option value="cancelled">Törölt szerződések</option><option value="no-account">Mobilfiók nélküliek</option><option value="suspended">Szünetelő hozzáférés</option>
+            <option value="active">Aktív szerződések{includeTest ? " és tesztek" : ""}</option><option value="all">Minden állapot</option><option value="cancelled">Megszüntetett szerződések</option><option value="no-account">Mobilfiók nélküliek</option><option value="suspended">Szünetelő hozzáférés</option>
           </select>
         </label>
         <label className="text-xs font-bold text-slate-600">Képzés ütemezése

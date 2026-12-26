@@ -1,5 +1,7 @@
 import "server-only";
-import { januaryPromotionState, theoryDiscount } from "./january-promotion";
+import { promotionState, theoryDiscount, getTheoryAmount } from "./january-promotion";
+import { getHomepageSettings, DEFAULT_HOMEPAGE } from "./homepage-settings";
+import { courseSlug } from "./course-details";
 
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient as createServerClient } from "@/lib/supabase/server";
@@ -129,7 +131,7 @@ async function listPublished<T>(table: string): Promise<T[]> {
 
 export async function getPublicContent() {
   const supabase = createPublicClient();
-  const [heroResult, settingsResult, courses, instructors, cars, testimonials] =
+  const [heroResult, settingsResult, courses, instructors, cars, testimonials, homepage] =
     await Promise.all([
       withPublicQueryTimeout(
         supabase.from("hero").select("*").eq("is_active", true).limit(1).maybeSingle()
@@ -141,6 +143,7 @@ export async function getPublicContent() {
       listPublished<Instructor>("instructors"),
       listPublished<Car>("cars"),
       listPublished<Testimonial>("testimonials"),
+      withPublicTimeout(getHomepageSettings(),{...DEFAULT_HOMEPAGE,promotion:{...DEFAULT_HOMEPAGE.promotion,enabled:false}}),
     ]);
 
   if (heroResult.error) console.warn("Unable to load hero:", heroResult.error.message);
@@ -149,10 +152,12 @@ export async function getPublicContent() {
   const now=new Date();
   const publishedCourses=courses.length>0?courses:offlineCourses;
   return {
-    promotionState:januaryPromotionState(now),
+    promotionState:promotionState(homepage.promotion,now),
+    homepage,
+    promotionExample:getTheoryAmount(publishedCourses.find(c=>courseSlug(c)==="b-kategoria")??publishedCourses[0]??{price_details:[]}),
     hero: (heroResult.data as HeroContent | null) ?? offlineHero,
     settings: (settingsResult.data as SiteSettings | null) ?? offlineSettings,
-    courses: publishedCourses.map(course=>theoryDiscount(course,now).priced),
+    courses: publishedCourses.map(course=>theoryDiscount(course,now,homepage.promotion).priced),
     instructors,
     cars,
     testimonials,

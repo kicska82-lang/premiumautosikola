@@ -106,7 +106,7 @@ export default async function KretaEJogsiPage() {
     <>
       <Header />
       <main className="flex min-h-screen flex-col overflow-hidden bg-[#0b1426] pt-28 text-white sm:pt-32">
-        <KretaIntro />
+        <KretaIntro copy={content.homepage.copy} image={content.homepage.kretaImage} phone={content.homepage.kretaPhone} />
 
         <section className="order-3 py-7 sm:py-8">
           <div className="mx-auto max-w-6xl px-5">

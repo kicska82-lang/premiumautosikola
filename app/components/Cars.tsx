@@ -1,9 +1,10 @@
+import { DEFAULT_HOME_COPY, type HomeCopy } from "@/lib/homepage-copy";
 import Image from "next/image";
 import type { Car } from "@/types/content";
 import Link from "next/link";
 import { carCoverSrc, isAutomaticTransmission, upcomingEpiq } from "@/lib/car-display";
 
-export default function Cars({ cars }: { cars: Car[] }) {
+export default function Cars({ cars,copy=DEFAULT_HOME_COPY }: { cars: Car[];copy?:HomeCopy }) {
   return (
     <section
       id="autok"
@@ -19,16 +20,15 @@ export default function Cars({ cars }: { cars: Car[] }) {
         <div className="mb-16 text-center">
 
           <p className="text-xl font-semibold uppercase tracking-[0.25em] text-amber-400 md:text-2xl">
-            Tanulóautóink
+            {copy.carsBadge}
           </p>
 
           <h2 className="mt-4 text-3xl font-black text-white md:text-4xl">
-            Ismerd meg autóinkat
+            {copy.carsTitle}
           </h2>
 
           <p className="mx-auto mt-6 max-w-3xl text-lg text-gray-400">
-            Korszerű, kényelmes és megbízható tanulóautók,
-            hogy a vezetés tanulása magabiztos élmény legyen.
+            {copy.carsDescription}
           </p>
 
         </div>

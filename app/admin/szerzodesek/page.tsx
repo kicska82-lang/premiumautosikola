@@ -1,3 +1,4 @@
+import {getContractTheoryPricing} from "@/lib/contract-theory-pricing";
 import type { Metadata } from "next";
 import ContractGenerator, { type ContractRecord } from "./ContractGenerator";
 import { requireAdmin } from "@/lib/auth";
@@ -13,5 +14,6 @@ export default async function ContractsPage() {
     .select("id, contract_number, contract_year, signed_at, student_name, course_category, status, created_at, updated_at, document_snapshot")
     .order("signed_at", { ascending: false });
 
-  return <ContractGenerator records={(data ?? []) as ContractRecord[]} databaseReady={!error} databaseError={error?.message ?? null} />;
+  const pricing=await getContractTheoryPricing().catch(()=>null);
+  return <ContractGenerator pricing={pricing} records={(data ?? []) as ContractRecord[]} databaseReady={!error} databaseError={error?.message ?? null} />;
 }

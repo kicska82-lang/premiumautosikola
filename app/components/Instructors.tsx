@@ -1,3 +1,4 @@
+import { DEFAULT_HOME_COPY, type HomeCopy } from "@/lib/homepage-copy";
 import Image from "next/image";
 import Link from "next/link";
 import { localImageSrc } from "@/lib/images";
@@ -5,7 +6,7 @@ import { isInstructorImagePath } from "@/lib/instructor-images";
 import type { Instructor } from "@/types/content";
 import InstructorCalendar from "./InstructorCalendar";
 
-export default function Instructors({ instructors }: { instructors: Instructor[] }) {
+export default function Instructors({ instructors,copy=DEFAULT_HOME_COPY }: { instructors: Instructor[];copy?:HomeCopy }) {
 
   return (
     <section
@@ -17,16 +18,15 @@ export default function Instructors({ instructors }: { instructors: Instructor[]
         <div className="mb-6 text-center md:mb-8">
 
           <p className="text-xs font-black uppercase tracking-[0.22em] text-amber-400">
-            Oktatóink
+            {copy.instructorsBadge}
           </p>
 
           <h2 className="mt-2 text-3xl font-black md:text-4xl">
-            Ismerd meg oktatóinkat
+            {copy.instructorsTitle}
           </h2>
 
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-gray-400 md:text-base">
-            Tapasztalt, türelmes és felkészült oktatóink segítenek,
-            hogy magabiztos vezetővé válj.
+            {copy.instructorsDescription}
           </p>
 
         </div>
@@ -66,7 +66,7 @@ export default function Instructors({ instructors }: { instructors: Instructor[]
                 <p className="mt-3 flex flex-wrap items-baseline justify-center gap-x-2 text-sm text-gray-300"><span className="text-xs font-semibold uppercase tracking-wider text-amber-300">Oktatott kategóriák:</span>{item.category}</p>
 
                 <Link href={`/oktatok/${item.id}`} className="mt-4 inline-flex w-full items-center justify-center whitespace-nowrap rounded-lg bg-amber-500 px-3 py-2.5 text-xs font-semibold text-black transition hover:bg-amber-400 sm:text-sm">
-                  Bemutatkozás és időpontok →
+                  {copy.instructorButton}
                 </Link>
 
               </div>
