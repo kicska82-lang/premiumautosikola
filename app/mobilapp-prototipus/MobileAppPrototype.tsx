@@ -82,7 +82,7 @@ export default function MobileAppPrototype({ initialTab = "home", portalMode = f
         <section className="relative min-h-screen w-full overflow-hidden bg-[#eaf0f9] shadow-2xl sm:min-h-[820px] sm:max-w-[430px] sm:rounded-[42px] sm:border-[8px] sm:border-[#111827]">
           <div className="flex min-h-screen flex-col sm:min-h-[804px]">
             <AppHeader tab={tab} onBack={() => setTab("home")} onProfile={() => setTab("profile")} />
-            <div className="flex-1 overflow-y-auto px-5 pb-28 pt-5">
+            <div className="flex-1 overflow-y-auto px-5 pb-5 pt-5">
               {tab === "home" && <HomeScreen onNavigate={setTab} portalMode={portalMode} />}
               {(tab === "log" || tab === "calendar") && <MobileDriveLog allowDemo={!portalMode && tab === "log"} bookingOnly={tab === "calendar"} onOpenBooking={() => setTab("calendar")} />}
               {tab === "practice" && <PracticeScreen />}
@@ -378,5 +378,5 @@ function QuickAction({ icon: Icon, title, text, onClick }: { icon: typeof Clock3
 
 function BottomNav({ active, onChange, portalMode = false }: { active: Tab; onChange: (tab: Tab) => void; portalMode?: boolean }) {
   const items = [{ id: "home" as const, icon: Home, label: "Kezdőlap" }, { id: "calendar" as const, icon: CalendarDays, label: "Időpontok" }, { id: "routes" as const, icon: MapPinned, label: "Útvonalak" }, { id: "practice" as const, icon: Play, label: "Gyakorlás" }, { id: "log" as const, icon: BookOpenCheck, label: "Karton" }];
-  return <nav aria-label={portalMode ? "Tanulói felület menü" : "Alkalmazás menü"} className="absolute inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#cbd6e8] bg-[#f5f8fd]/95 px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">{items.map(({ id, icon: Icon, label }) => <button key={id} onClick={() => onChange(id)} className={`flex flex-col items-center gap-1 text-[9px] font-bold ${active === id ? "text-[#9f6e08]" : "text-slate-400"}`}><span className={`grid h-9 w-10 place-items-center rounded-xl ${active === id ? "bg-[#dce6f5] text-[#13213f]" : ""}`}><Icon className="h-5 w-5" /></span>{label}</button>)}</nav>;
+  return <nav aria-label={portalMode ? "Tanulói felület menü" : "Alkalmazás menü"} className="sticky bottom-0 z-30 grid grid-cols-5 border-t border-[#cbd6e8] bg-[#f5f8fd]/95 px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">{items.map(({ id, icon: Icon, label }) => <button key={id} aria-pressed={active === id} onClick={() => onChange(id)} className={`flex flex-col items-center gap-1 text-[9px] font-bold ${active === id ? "text-[#9f6e08]" : "text-slate-400"}`}><span className={`grid h-9 w-10 place-items-center rounded-xl ${active === id ? "bg-[#dce6f5] text-[#13213f]" : ""}`}><Icon className="h-5 w-5" /></span>{label}</button>)}</nav>;
 }
