@@ -1,7 +1,7 @@
 "use client";
 import { useState,useTransition } from "react";
 import Link from "next/link";
-import { CheckCircle2, PhoneCall } from "lucide-react";
+import { ArrowRight, CheckCircle2, PhoneCall } from "lucide-react";
 import { submitCallback } from "./actions";
 const cls="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-950 outline-none focus:ring-2 focus:ring-amber-400";
 const special=[{id:"kreta",title:"KRÉTA eJogsi – gyakorlati képzés"},{id:"transfer",title:"Átjelentkezés másik autósiskolából"},{id:"undecided",title:"Még nem döntöttem"}];
@@ -19,6 +19,7 @@ export default function CallbackForm({courses,initialCourse}:{courses:{id:string
     <input name="honeypot" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true"/>
     <label className="flex items-start gap-3 text-sm leading-6 text-slate-200"><input name="privacy_consent" type="checkbox" required className="mt-1 h-5 w-5 shrink-0 accent-amber-400"/><span>Megismertem az <Link href="/adatkezeles" target="_blank" rel="noreferrer" className="text-amber-300 underline">adatkezelési tájékoztatót</Link>, és kérem, hogy az autósiskola a megadott telefonszámon keressen meg az érdeklődésem miatt.</span></label>
     <button disabled={pending} className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 p-4 font-black text-slate-950 disabled:opacity-60"><PhoneCall className="h-5 w-5"/>{pending?"Küldés…":"Visszahívást kérek"}</button>
+    <Link href={"/jelentkezes"+(courses.some(c=>c.id===selected&&!c.id.startsWith("offline-"))?"?course="+encodeURIComponent(selected):"")} className="block text-center text-sm font-bold text-amber-300 underline underline-offset-4">Már döntöttem, beiratkozom <ArrowRight className="inline h-4 w-4"/></Link>
     {message&&<p role="alert" className="rounded-xl bg-red-950/40 p-3 text-sm text-red-200">{message}</p>}
   </form>;
 }

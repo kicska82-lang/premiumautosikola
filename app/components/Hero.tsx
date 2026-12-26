@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpenCheck, CalendarDays, CheckCircle2 } from "lucide-react";
 import type { Course, HeroContent } from "@/types/content";
-import { formatForints } from "@/lib/course-price";
 import { courseSlug } from "@/lib/course-details";
 
 export default function Hero({ hero, courses }: { hero: HeroContent | null; courses: Course[] }) {
@@ -32,7 +31,7 @@ export default function Hero({ hero, courses }: { hero: HeroContent | null; cour
         <Link href="/tanuloi-felulet" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-slate-200 underline decoration-white/40 underline-offset-4 hover:text-amber-300">Már a tanulónk vagy? Belépés <ArrowRight className="h-4 w-4"/></Link>
       </div>
       <div className="mt-8 grid gap-2 rounded-2xl border border-white/15 bg-[#111b32]/90 p-3 sm:grid-cols-3 sm:gap-0 sm:p-4">
-        {[{Icon:CheckCircle2,title:amount ? formatForints(amount)+"/óra" : "Átlátható díjak",desc:"Normál B kategóriás gyakorlati óradíj"},{Icon:BookOpenCheck,title:"Saját tanulói felület",desc:"A képzés része, külön díj nélkül"},{Icon:CalendarDays,title:"Rugalmas időpontok",desc:"Az oktatóddal egyeztetve"}].map(({Icon,title,desc})=><div key={title} className="flex items-center gap-3 px-2 py-2 sm:border-r sm:border-white/10 sm:px-4 sm:last:border-0"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-400/10 text-amber-300"><Icon className="h-5 w-5"/></span><div><p className="font-black text-amber-300">{title}</p><p className="mt-0.5 text-xs text-slate-300">{desc}</p></div></div>)}
+        {[{Icon:CheckCircle2,title:amount && hourlyRate ? hourlyRate+"/óra" : "Átlátható díjak",desc:"Normál B kategóriás gyakorlati óradíj"},{Icon:BookOpenCheck,title:"Saját tanulói felület",desc:"A képzés része, külön díj nélkül"},{Icon:CalendarDays,title:"Rugalmas időpontok",desc:"Az oktatóddal egyeztetve"}].map(({Icon,title,desc})=><div key={title} className="flex items-center gap-3 px-2 py-2 sm:border-r sm:border-white/10 sm:px-4 sm:last:border-0"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-400/10 text-amber-300"><Icon className="h-5 w-5"/></span><div><p className="font-black text-amber-300">{title}</p><p className="mt-0.5 text-xs text-slate-300">{desc}</p></div></div>)}
       </div>
     </div>
   </section>;

@@ -3,7 +3,7 @@ import { ArrowRight, BookOpenCheck, CalendarDays, HeartHandshake, Wallet } from 
 
 const benefits=[
   {Icon:HeartHandshake,title:"A te tempódban",text:"Az egyéni képességeidhez igazítjuk a képzés ütemét. Kérdezz bátran, úgy magyarázunk, hogy megértsd."},
-  {Icon:Wallet,title:"Átlátható díjak",text:"Előre látható óradíjak és tételes árak. Tudd, mire számíthatsz, mielőtt döntesz."},
+  {Icon:Wallet,title:"Átlátható díjak",text:"Kedvező óradíjakkal, rejtett költségek nélkül. Tételesen látod, mire számíthatsz, mielőtt döntesz."},
   {Icon:BookOpenCheck,title:"Saját tanulói felület",text:"Kövesd a haladásod, nézd vissza az óráidat, és gyakorolj otthon is, külön díj nélkül."},
   {Icon:CalendarDays,title:"Türelmes oktatók, rugalmas órák",text:"Egyeztetünk veled az időpontokról. A vizsgán túl a biztonságos, önálló vezetés a cél."},
 ];
