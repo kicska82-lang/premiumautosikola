@@ -47,8 +47,9 @@ function formatDate(date: string) {
   return new Intl.DateTimeFormat("hu-HU", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(date));
 }
 
-export default function MobileDriveLog() {
+export default function MobileDriveLog({ allowDemo = true }: { allowDemo?: boolean } = {}) {
   const clientRef = useRef<ReturnType<typeof getMobileCloud> | null>(null);
+  const activeUserId = useRef<string | null>(null);
   const tracker = useDriveTracker();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<MobileProfile | null>(null);
@@ -62,7 +63,7 @@ export default function MobileDriveLog() {
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [reviewStudentId, setReviewStudentId] = useState("");
   const [cloudDrives, setCloudDrives] = useState<SavedDrive[]>([]);
-  const [selectedDrive, setSelectedDrive] = useState<SavedDrive | null>(null);
+  const [selectedDriveId, setSelectedDriveId] = useState<string | null>(null);
   const [view, setView] = useState<View>("setup");
   const [startKm, setStartKm] = useState("");
   const [endKm, setEndKm] = useState("");
@@ -72,19 +73,30 @@ export default function MobileDriveLog() {
   const [homework, setHomework] = useState("");
 
   useEffect(() => {
-    if (!isMobileCloudConfigured()) return;
+    if (!isMobileCloudConfigured()) { setProfileLoading(false); return; }
     const client = getMobileCloud();
     clientRef.current = client;
     void client.auth.getSession().then(({ data }) => {
+      activeUserId.current = data.session?.user.id ?? null;
       setProfileLoading(Boolean(data.session?.user));
       setUser(data.session?.user ?? null);
     });
     const { data: authListener } = client.auth.onAuthStateChange((_event, session) => {
-      setProfileLoading(Boolean(session?.user));
+      const nextId = session?.user.id ?? null;
+      const changed = activeUserId.current !== nextId;
+      activeUserId.current = nextId;
+      if (changed) {
+        setProfileLoading(Boolean(session?.user));
+        setProfile(null);
+        setStudents([]);
+        setCloudDrives([]);
+        setSelectedDriveId(null);
+        setSelectedStudentId("");
+        setReviewStudentId("");
+        setDemoRole(null);
+        setView("setup");
+      }
       setUser(session?.user ?? null);
-      setProfile(null);
-      setStudents([]);
-      setCloudDrives([]);
     });
     return () => authListener.subscription.unsubscribe();
   }, []);
@@ -108,11 +120,12 @@ export default function MobileDriveLog() {
 
   const loadCloudData = useCallback(async (activeProfile: MobileProfile, activeUser: User) => {
     const client = clientRef.current;
-    if (!client) return;
+    if (!client || activeUserId.current !== activeUser.id) return;
     let activeStudents: MobileStudent[] = [];
     if (activeProfile.role === "instructor") {
       const { data: assignments, error: assignmentError } = await client.from("mobile_instructor_students")
         .select("student_user_id").eq("instructor_user_id", activeUser.id);
+      if (activeUserId.current !== activeUser.id) return;
       if (assignmentError) throw assignmentError;
       const studentIds = (assignments ?? []).map((assignment) => assignment.student_user_id as string);
       if (!studentIds.length) {
@@ -122,6 +135,7 @@ export default function MobileDriveLog() {
       }
       const { data: studentRows, error: studentError } = await client.from("mobile_profiles")
         .select("user_id, username, display_name, student_category, premium_active").in("user_id", studentIds).eq("role", "student").eq("is_active", true).eq("premium_active", true);
+      if (activeUserId.current !== activeUser.id) return;
       if (studentError) throw studentError;
       activeStudents = (studentRows ?? []) as MobileStudent[];
       setStudents(activeStudents);
@@ -132,6 +146,7 @@ export default function MobileDriveLog() {
     if (activeProfile.role === "student") query = query.eq("student_user_id", activeUser.id);
     else query = query.eq("instructor_user_id", activeUser.id);
     const { data: rows, error } = await query;
+    if (activeUserId.current !== activeUser.id) return;
     if (error) throw error;
     const nameById = new Map(activeStudents.map((student) => [student.user_id, student.display_name]));
     setCloudDrives(((rows ?? []) as DrivingLessonRow[]).map((row) => fromRow(row, activeProfile.role === "student" ? activeProfile.display_name : (nameById.get(row.student_user_id) ?? "Tanuló"))));
@@ -149,12 +164,13 @@ export default function MobileDriveLog() {
     setProfileLoading(true);
     const { error } = await clientRef.current.auth.signInWithPassword({ email: `${email.trim().toLowerCase()}@login.premiumautosiskola.hu`, password });
     if (error) { setProfileLoading(false); setMessage("A belépés nem sikerült. Ellenőrizd a felhasználónevet és a jelszót."); }
+    else setPassword("");
     setBusy(false);
   }
 
   async function signOut() {
     await clientRef.current?.auth.signOut();
-    setProfile(null); setUser(null); setDemoRole(null); setView("setup");
+    activeUserId.current = null; setProfile(null); setUser(null); setDemoRole(null); setView("setup"); setSelectedDriveId(null); setStudents([]); setCloudDrives([]); setPassword("");
   }
 
   async function refresh() {
@@ -198,9 +214,11 @@ export default function MobileDriveLog() {
     } finally { setBusy(false); }
   }
 
-  const currentRole = profile?.role ?? demoRole;
-  const drives = demoRole ? tracker.savedDrives : cloudDrives;
-  const isDemo = Boolean(demoRole);
+  const isDemo = allowDemo && Boolean(demoRole);
+  const currentRole = (profile?.user_id === user?.id ? profile?.role : undefined) ?? (isDemo ? demoRole : null);
+  const drives = isDemo ? tracker.savedDrives : (currentRole === "student" && user ? cloudDrives.filter((drive) => drive.studentUserId === user.id) : cloudDrives);
+  const selectedDrive = drives.find((drive) => drive.id === selectedDriveId) ?? null;
+  const isB = isDemo || profile?.student_category === "B";
   const lessonProgress = useMemo(() => {
     const realDrives = drives.filter((drive) => !drive.simulated);
     return lessonTypes.map((item) => ({
@@ -225,11 +243,12 @@ export default function MobileDriveLog() {
     </form>
     {profileLoading && <p className="mt-3 text-center text-xs text-slate-400">Fiók ellenőrzése…</p>}
     {message && <p role="status" className="mt-4 rounded-2xl bg-amber-50 p-3 text-xs font-bold leading-5 text-amber-950">{message}</p>}
-    <div className="mt-5 border-t border-slate-100 pt-4">
+    {!allowDemo && <p className="mt-4 rounded-2xl bg-blue-50 p-3 text-xs leading-5 text-blue-950">A felhasználónevet és a jelszót az autósiskola biztosítja a beiratkozás után. Ha még nincs hozzáférésed, keresd az ügyfélszolgálatot.</p>}
+    {allowDemo && <div className="mt-5 border-t border-slate-100 pt-4">
       <p className="text-xs font-black uppercase tracking-wider text-slate-400">Készülékes próba · adatbázis nélkül</p>
       <p className="mt-2 text-xs leading-5 text-slate-500">A szimulált útvonal, a térkép és az óralezárás azonnal kipróbálható. A próba csak ezen a telefonon marad meg.</p>
       <div className="mt-3 grid grid-cols-2 gap-2"><button onClick={() => { setDemoRole("instructor"); setView("setup"); }} className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-3 text-xs font-black text-amber-900">Oktatói próba</button><button onClick={() => setDemoRole("student")} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-black text-slate-700">Tanulói próba</button></div>
-    </div>
+    </div>}
   </section>;
 
   return <section className="mt-4">
@@ -280,11 +299,11 @@ export default function MobileDriveLog() {
     </>}
 
     {currentRole === "student" && <>
-      {(!isDemo && profile && !profile.premium_active) ? <div className="rounded-[26px] border border-amber-200 bg-amber-50 p-6"><p className="text-xs font-black uppercase tracking-wider text-amber-800">Prémium digitális vezetési karton</p><h2 className="mt-2 text-xl font-black text-slate-900">A szolgáltatás előfizetéssel érhető el</h2><p className="mt-2 text-sm leading-6 text-slate-700">A vezetési órák, térképes útvonalak, oktatói visszajelzések és házi feladatok megtekintéséhez aktív prémium hozzáférés szükséges. Kérjük, keresd az autósiskolát az előfizetés aktiválásához.</p></div> : selectedDrive ? <div className="overflow-hidden rounded-[26px] bg-white shadow-sm"><div className="relative h-64"><LeafletRouteMap points={selectedDrive.points} /><span className="absolute left-3 top-3 z-[400] rounded-full bg-white/95 px-3 py-2 text-[10px] font-black shadow">{selectedDrive.simulated ? "TESZTÚTVONAL" : "RÖGZÍTETT ÚTVONAL"}</span></div><div className="p-5"><button onClick={() => setSelectedDrive(null)} className="text-xs font-black text-slate-500">← Vissza az órákhoz</button><p className="mt-4 text-xs font-black uppercase tracking-wider text-amber-700">{selectedDrive.lessonType}</p><p className="mt-1 text-lg font-black">{formatDate(selectedDrive.startedAt)}</p>{selectedDrive.simulated && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-900">Ez szimulált próbaútvonal, nem valódi GPS-adat.</p>}<div className="mt-4 grid grid-cols-2 gap-2"><Metric value={formatDuration(selectedDrive.durationSeconds)} label="időtartam" /><Metric value={`${selectedDrive.lessonHours} óra`} label="elszámolva" /><Metric value={`${selectedDrive.distanceKm} km`} label="kilométeróra alapján" /><Metric value={`${selectedDrive.gpsDistanceKm.toFixed(1)} km`} label="GPS-táv" /><Metric value={selectedDrive.startKm.toLocaleString("hu-HU")} label="kezdő km" /><Metric value={selectedDrive.endKm.toLocaleString("hu-HU")} label="záró km" /></div>{selectedDrive.notes && <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm leading-5 text-slate-600"><strong>Oktatói visszajelzés:</strong> {selectedDrive.notes}</p>}{selectedDrive.homework && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm leading-5 text-amber-950"><strong>Házi feladat:</strong> {selectedDrive.homework}</p>}</div></div> : <>
-        <div className="rounded-[26px] bg-gradient-to-br from-[#111c36] to-[#233251] p-5 text-white"><p className="text-xs font-bold uppercase tracking-wider text-amber-300">Valódi órák · {profile?.student_category ?? "B"} kategória</p><div className="mt-3 flex items-end justify-between"><p className="text-4xl font-black">{realHours}<span className="ml-2 text-sm font-bold text-slate-300">/ 29 óra</span></p><p className="text-sm font-black text-amber-300">{realDistance} / 580 km</p></div><div className="mt-3 h-2 rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-400" style={{ width: `${Math.min(100, realHours / 29 * 100)}%` }} /></div><p className="mt-3 text-[10px] leading-4 text-slate-300">A vizsgára bocsátás feltétele az óraszámok és a legalább 580 km teljesítése; a szimulált utak nem számítanak bele.</p></div>
-        <h3 className="mt-5 text-base font-black">Kötelező óratípusok</h3><div className="mt-3 space-y-3 rounded-[22px] bg-white p-4 shadow-sm">{lessonProgress.map((item) => <div key={item.name}><div className="flex justify-between text-xs"><span className="font-bold">{item.name}</span><strong>{item.done}/{item.minimum}</strong></div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-amber-400" style={{ width: `${Math.min(100, item.done / item.minimum * 100)}%` }} /></div></div>)}</div>
+      {(!isDemo && profile && !profile.premium_active) ? <div className="rounded-[26px] border border-amber-200 bg-amber-50 p-6"><p className="text-xs font-black uppercase tracking-wider text-amber-800">Prémium digitális vezetési karton</p><h2 className="mt-2 text-xl font-black text-slate-900">A szolgáltatás előfizetéssel érhető el</h2><p className="mt-2 text-sm leading-6 text-slate-700">A vezetési órák, térképes útvonalak, oktatói visszajelzések és házi feladatok megtekintéséhez aktív prémium hozzáférés szükséges. Kérjük, keresd az autósiskolát az előfizetés aktiválásához.</p></div> : selectedDrive ? <div className="overflow-hidden rounded-[26px] bg-white shadow-sm"><div className="relative h-64"><LeafletRouteMap points={selectedDrive.points} /><span className="absolute left-3 top-3 z-[400] rounded-full bg-white/95 px-3 py-2 text-[10px] font-black shadow">{selectedDrive.simulated ? "TESZTÚTVONAL" : "RÖGZÍTETT ÚTVONAL"}</span></div><div className="p-5"><button onClick={() => setSelectedDriveId(null)} className="text-xs font-black text-slate-500">← Vissza az órákhoz</button><p className="mt-4 text-xs font-black uppercase tracking-wider text-amber-700">{selectedDrive.lessonType}</p><p className="mt-1 text-lg font-black">{formatDate(selectedDrive.startedAt)}</p>{selectedDrive.simulated && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-900">Ez szimulált próbaútvonal, nem valódi GPS-adat.</p>}<div className="mt-4 grid grid-cols-2 gap-2"><Metric value={formatDuration(selectedDrive.durationSeconds)} label="időtartam" /><Metric value={`${selectedDrive.lessonHours} óra`} label="elszámolva" /><Metric value={`${selectedDrive.distanceKm} km`} label="kilométeróra alapján" /><Metric value={`${selectedDrive.gpsDistanceKm.toFixed(1)} km`} label="GPS-táv" /><Metric value={selectedDrive.startKm.toLocaleString("hu-HU")} label="kezdő km" /><Metric value={selectedDrive.endKm.toLocaleString("hu-HU")} label="záró km" /></div>{selectedDrive.notes && <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm leading-5 text-slate-600"><strong>Oktatói visszajelzés:</strong> {selectedDrive.notes}</p>}{selectedDrive.homework && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm leading-5 text-amber-950"><strong>Házi feladat:</strong> {selectedDrive.homework}</p>}</div></div> : <>
+        <div className="rounded-[26px] bg-gradient-to-br from-[#111c36] to-[#233251] p-5 text-white"><p className="text-xs font-bold uppercase tracking-wider text-amber-300">Valódi órák · {profile?.student_category ?? "B"} kategória</p><div className="mt-3 flex items-end justify-between"><p className="text-4xl font-black">{realHours}<span className="ml-2 text-sm font-bold text-slate-300">{isB ? "/ 29 óra" : "óra"}</span></p><p className="text-sm font-black text-amber-300">{realDistance}{isB ? " / 580 km" : " km"}</p></div>{isB && <div className="mt-3 h-2 rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-400" style={{ width: `${Math.min(100, realHours / 29 * 100)}%` }} /></div>}<p className="mt-3 text-[10px] leading-4 text-slate-300">{isB ? "A B kategória minimuma 29 vezetési óra és 580 km. A vizsgára bocsátás további feltételeiről az autósiskola tájékoztat." : "A kategóriád előírt óraszámairól és vizsgafeltételeiről az autósiskola tájékoztat."} A szimulált utak nem számítanak bele.</p></div>
+        <h3 className="mt-5 text-base font-black">{isB ? "Kötelező óratípusok" : "Rögzített óratípusok"}</h3><div className="mt-3 space-y-3 rounded-[22px] bg-white p-4 shadow-sm">{lessonProgress.map((item) => <div key={item.name}><div className="flex justify-between text-xs"><span className="font-bold">{item.name}</span><strong>{item.done}{isB ? `/${item.minimum}` : " óra"}</strong></div>{isB && <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-amber-400" style={{ width: `${Math.min(100, item.done / item.minimum * 100)}%` }} /></div>}</div>)}</div>
         <div className="mt-5 flex items-center justify-between"><h3 className="text-base font-black">Vezetési óráim</h3><span className="text-[10px] font-bold text-slate-400">{drives.length} alkalom</span></div>
-        {drives.length ? <div className="mt-3 space-y-3">{drives.map((drive) => <button key={drive.id} onClick={() => setSelectedDrive(drive)} className="w-full overflow-hidden rounded-[22px] border border-slate-200 bg-white text-left shadow-sm"><div className="relative h-36"><LeafletRouteMap points={drive.points} /><span className="absolute left-3 top-3 z-[400] rounded-lg bg-white/95 px-2 py-1 text-[9px] font-black">{drive.simulated ? "PRÓBA" : "GPS-ÚTVONAL"}</span></div><div className="p-4"><div className="flex justify-between"><strong className="text-sm">{drive.lessonType}</strong><span className="text-xs font-black">{drive.lessonHours} óra</span></div><p className="mt-1 text-[10px] text-slate-500">{formatDate(drive.startedAt)} · {drive.distanceKm} km</p><p className="mt-2 text-[9px] font-black uppercase tracking-wider text-amber-700">Útvonal és óraadatok megtekintése →</p></div></button>)}</div> : <p className="mt-3 rounded-[22px] border border-dashed border-slate-300 bg-white p-5 text-sm leading-6 text-slate-500">A tanulói fiókhoz még nem tartozik elmentett vezetési óra.</p>}
+        {drives.length ? <div className="mt-3 space-y-3">{drives.map((drive) => <button key={drive.id} onClick={() => setSelectedDriveId(drive.id)} className="w-full overflow-hidden rounded-[22px] border border-slate-200 bg-white text-left shadow-sm"><div className="relative h-36"><LeafletRouteMap points={drive.points} /><span className="absolute left-3 top-3 z-[400] rounded-lg bg-white/95 px-2 py-1 text-[9px] font-black">{drive.simulated ? "PRÓBA" : "GPS-ÚTVONAL"}</span></div><div className="p-4"><div className="flex justify-between"><strong className="text-sm">{drive.lessonType}</strong><span className="text-xs font-black">{drive.lessonHours} óra</span></div><p className="mt-1 text-[10px] text-slate-500">{formatDate(drive.startedAt)} · {drive.distanceKm} km</p><p className="mt-2 text-[9px] font-black uppercase tracking-wider text-amber-700">Útvonal és óraadatok megtekintése →</p></div></button>)}</div> : <p className="mt-3 rounded-[22px] border border-dashed border-slate-300 bg-white p-5 text-sm leading-6 text-slate-500">A tanulói fiókhoz még nem tartozik elmentett vezetési óra.</p>}
       </>}
     </>}
   </section>;

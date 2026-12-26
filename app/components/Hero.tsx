@@ -49,6 +49,7 @@ export default function Hero({ hero, stats }: { hero: HeroContent | null; stats:
         <div className="mt-7 flex flex-wrap gap-4">
           <Link href="/jelentkezes" className="rounded-lg bg-gradient-to-br from-amber-300 to-amber-600 px-6 py-3 text-sm font-extrabold text-black shadow-lg shadow-amber-600/20 transition hover:scale-[1.02]">{hero.primary_button_text}</Link>
           <Link href="/#kepzesek" className="rounded-lg border border-amber-400 bg-black/40 px-6 py-3 text-sm font-bold text-white transition hover:bg-amber-400 hover:text-black">Képzéseink</Link>
+          <Link href="/tanuloi-felulet" className="rounded-lg border border-white/40 bg-[#0d162d]/80 px-6 py-3 text-sm font-bold text-white transition hover:border-amber-400 hover:text-amber-300">Tanulói belépés →</Link>
         </div>
       </div>
     </div>

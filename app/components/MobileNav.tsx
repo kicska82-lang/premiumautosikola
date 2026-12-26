@@ -12,6 +12,7 @@ const links = [
   ["Autók", "/#autok"],
   ["Vélemények", "/#velemenyek"],
   ["Kapcsolat", "/#kapcsolat"],
+  ["Tanulói belépés", "/tanuloi-felulet"],
 ] as const;
 
 export default function MobileNav() {
