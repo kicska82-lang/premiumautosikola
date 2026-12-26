@@ -10,7 +10,7 @@ const schema=z.object({
   privacy_consent:z.literal("on"),
   honeypot:z.string().max(200).optional(),
 });
-const special:Record<string,string>={kreta:"KRÉTA eJogsi – gyakorlati képzés",transfer:"Átjelentkezés másik autósiskolából",undecided:"Még nem döntöttem"};
+const special:Record<string,string>={kreta:"KRÉTA eJogsi – gyakorlati képzés",transfer:"Átjelentkezés másik autósiskolából",installment:"Részletfizetési lehetőség",undecided:"Még nem döntöttem"};
 export async function submitCallback(formData:FormData){
   if(formData.get("honeypot")) return {ok:true};
   const parsed=schema.safeParse(Object.fromEntries(formData.entries()));

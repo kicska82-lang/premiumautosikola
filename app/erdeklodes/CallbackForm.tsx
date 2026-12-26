@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, PhoneCall } from "lucide-react";
 import { submitCallback } from "./actions";
 const cls="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-950 outline-none focus:ring-2 focus:ring-amber-400";
-const special=[{id:"kreta",title:"KRÉTA eJogsi – gyakorlati képzés"},{id:"transfer",title:"Átjelentkezés másik autósiskolából"},{id:"undecided",title:"Még nem döntöttem"}];
+const special=[{id:"kreta",title:"KRÉTA eJogsi – gyakorlati képzés"},{id:"transfer",title:"Átjelentkezés másik autósiskolából"},{id:"installment",title:"Részletfizetési lehetőség"},{id:"undecided",title:"Még nem döntöttem"}];
 export default function CallbackForm({courses,initialCourse}:{courses:{id:string,title:string}[],initialCourse?:string}){
   const options=[...courses.filter(c=>!c.id.startsWith("offline-")),...special];
   const [selected,setSelected]=useState(options.some(c=>c.id===initialCourse)?initialCourse!:"undecided");
