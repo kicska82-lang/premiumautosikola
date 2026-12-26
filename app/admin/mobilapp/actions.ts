@@ -13,7 +13,6 @@ const schema = z.object({
   contractId: z.string().uuid().optional(),
   instructorId: z.string().uuid().optional(),
   isTestAccount: z.boolean().default(false),
-  premiumActive: z.boolean().default(false),
 });
 
 function temporaryPassword() {
@@ -42,7 +41,6 @@ export async function createMobileAccount(raw: z.input<typeof schema>) {
       .select("user_id").eq("user_id", input.instructorId!).eq("role", "instructor").eq("is_active", true).single();
     if (instructorError || !instructor) throw new Error("A kiválasztott oktatói mobilfiók nem aktív vagy nem található.");
     if (input.isTestAccount) {
-      if (!input.premiumActive) throw new Error("A tesztfiókhoz kapcsold be a próba prémium-hozzáférést.");
       studentCategory = "B";
     } else {
       const { data: contract, error } = await admin.from("training_contracts")
@@ -75,7 +73,7 @@ export async function createMobileAccount(raw: z.input<typeof schema>) {
       student_contract_id: input.role === "student" && !input.isTestAccount ? input.contractId : null,
       student_category: studentCategory,
       is_test_account: input.role === "student" && input.isTestAccount,
-      premium_active: input.role === "student" && (input.isTestAccount || input.premiumActive),
+      premium_active: input.role === "student",
     });
     if (profileError) throw new Error(`A mobilprofil mentése nem sikerült: ${profileError.message}`);
 
@@ -99,10 +97,41 @@ export async function setMobilePremiumActive(userId: string, active: boolean) {
   await requireAdmin();
   const id = z.string().uuid().parse(userId);
   const admin = createAdminClient();
+  if (active) {
+    const { data: profile, error: profileError } = await admin.from("mobile_profiles")
+      .select("student_contract_id,is_test_account,is_active").eq("user_id", id).eq("role", "student").maybeSingle();
+    if (profileError || !profile?.is_active) throw new Error("Csak aktív tanulói fiók hozzáférése aktiválható.");
+    if (!profile.is_test_account) {
+      if (!profile.student_contract_id) throw new Error("A tanulónak nincs képzési szerződése.");
+      const { data: contract, error: contractError } = await admin.from("training_contracts")
+        .select("id").eq("id", profile.student_contract_id).eq("status", "active").maybeSingle();
+      if (contractError || !contract) throw new Error("A hozzáféréshez aktív képzési szerződés szükséges.");
+    }
+  }
   const { error } = await admin.from("mobile_profiles").update({ premium_active: active }).eq("user_id", id).eq("role", "student");
   if (error) throw new Error(`A prémium-hozzáférés módosítása nem sikerült: ${error.message}`);
   revalidatePath("/admin/mobilapp");
   return { active };
+}
+
+export async function enableEnrolledStudentAccess() {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { data: contracts, error: contractError } = await admin.from("training_contracts").select("id").eq("status", "active");
+  if (contractError) throw new Error("Az aktív szerződések ellenőrzése nem sikerült.");
+  const ids = (contracts ?? []).map((contract) => contract.id as string);
+  let count = 0;
+  for (let offset = 0; offset < ids.length; offset += 100) {
+    const { data, error } = await admin.from("mobile_profiles")
+      .update({ premium_active: true })
+      .in("student_contract_id", ids.slice(offset, offset + 100))
+      .eq("role", "student").eq("is_active", true).eq("is_test_account", false).eq("premium_active", false)
+      .select("user_id");
+    if (error) throw new Error("A tanulói hozzáférés aktiválása nem sikerült. Ellenőrizd az adminoldalt.");
+    count += data?.length ?? 0;
+  }
+  revalidatePath("/admin/mobilapp");
+  return { count };
 }
 
 export async function provisionMissingInstructorAccounts() {
