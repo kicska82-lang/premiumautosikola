@@ -20,7 +20,8 @@ import KretaIntro from "@/app/components/KretaIntro";
 import { getPublicContent } from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "KRÉTA eJogsi – gyakorlati képzés",
+  title: "KRÉTA eJogsi – gyakorlati képzés Nyíregyházán",
+  alternates:{canonical:"https://www.premiumautosiskola.hu/kreta-ejogsi"},
   description:
     "Útmutató a KRÉTA eJogsi rendszerből érkező tanulóknak: képzési igazolás letöltése, határidők és jelentkezés a Prémium Autósiskolába.",
 };

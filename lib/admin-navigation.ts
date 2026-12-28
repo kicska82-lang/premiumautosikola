@@ -12,6 +12,7 @@ export const adminGroups = [
     { href: "/admin/ajandekutalvanyok", icon: "🎁", label: "Ajándékutalványok", description: "Utalványigénylések és ügyintézés." },
   ]},
   { title: "Honlap szerkesztése", items: [
+    { href: "/admin/statisztika", icon: "📈", label: "Látogatottsági statisztika", description: "Forgalom, népszerű képzések, források és érdeklődési adatok." },
     { href: "/admin/fooldal", icon: "🖥️", label: "Főoldali tartalom", description: "Promóciók, KRÉTA-blokk és főoldali szövegek." },
     { href: "/admin/hero", icon: "✨", label: "Főoldali fejléc és jelentkezés", description: "Főcím, háttérkép és az Educatio-jelentkezés linkje." },
     { href: "/admin/courses", icon: "📚", label: "Képzések és árak", description: "Kategóriák, díjak és képzésjellemzők." },
